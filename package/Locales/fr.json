@@ -1,0 +1,59 @@
+{
+  "belt": {
+    "title": "Afficher les consommables à la ceinture"
+  },
+  "installed": {
+    "active": "Actif",
+    "native": "Mod natif",
+    "shortcut": "Paramètres  ·  {key}",
+    "shortcutUnavailable": "Le raccourci {key} est indisponible. Utilisez le bouton des paramètres de l’inventaire."
+  },
+  "inventory": {
+    "inherited": "{slot} · {origin} · {value}",
+    "melee": {
+      "main": "Mêlée · Main principale",
+      "off": "Mêlée · Main secondaire"
+    },
+    "ranged": {
+      "main": "Distance · Main principale",
+      "off": "Distance · Main secondaire"
+    },
+    "visibility": {
+      "always": "Toujours afficher",
+      "current": "Afficher avec l'ensemble actuel",
+      "dialogues": "Masquer pendant les dialogues",
+      "hidden": "Toujours masquer"
+    }
+  },
+  "mod": {
+    "description": "Affiche les deux ensembles d’armes et jusqu’à quatre objets à la ceinture. Réglez la visibilité des armes de chaque personnage et le mouvement de l’équipement.",
+    "title": "Visible Equipment"
+  },
+  "motion": {
+    "title": "Balancement des armes rangées"
+  },
+  "reset": {
+    "all": "Réinitialiser les personnages de toutes les campagnes",
+    "campaign": "Réinitialiser la campagne",
+    "character": "Réinitialiser le personnage",
+    "confirm": "Confirmer  ·  {action}",
+    "profile": "Rétablir les paramètres du profil par défaut"
+  },
+  "settings": {
+    "character": "Personnage",
+    "characters": "Personnages",
+    "close": "Fermer",
+    "custom": "Personnalisé",
+    "default": "Par défaut",
+    "error": "Échec de l’enregistrement",
+    "general": "Général",
+    "line": "{label}  ·  {value}",
+    "off": "Non",
+    "on": "Oui",
+    "others": "Autres PNJ",
+    "party": "Groupe",
+    "profile": "Profil",
+    "temporary": "Temporaire",
+    "title": "Paramètres supplémentaires"
+  }
+}

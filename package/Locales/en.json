@@ -1,0 +1,59 @@
+{
+  "belt": {
+    "title": "Show consumables on the belt"
+  },
+  "installed": {
+    "active": "Active",
+    "native": "Native",
+    "shortcut": "Settings  ·  {key}",
+    "shortcutUnavailable": "{key} is unavailable. Use the inventory settings button."
+  },
+  "inventory": {
+    "inherited": "{slot} · {origin} · {value}",
+    "melee": {
+      "main": "Melee · Main hand",
+      "off": "Melee · Off hand"
+    },
+    "ranged": {
+      "main": "Ranged · Main hand",
+      "off": "Ranged · Off hand"
+    },
+    "visibility": {
+      "always": "Always show",
+      "current": "Show with current set",
+      "dialogues": "Hide in dialogues",
+      "hidden": "Always hide"
+    }
+  },
+  "mod": {
+    "description": "Show both weapon sets and up to four items on the belt. Adjust weapon visibility for each character and control how equipment moves.",
+    "title": "Visible Equipment"
+  },
+  "motion": {
+    "title": "Sheathed weapon sway"
+  },
+  "reset": {
+    "all": "Reset all characters in all campaigns",
+    "campaign": "Reset campaign",
+    "character": "Reset character",
+    "confirm": "Confirm  ·  {action}",
+    "profile": "Restore profile defaults"
+  },
+  "settings": {
+    "character": "Character",
+    "characters": "Characters",
+    "close": "Close",
+    "custom": "Custom",
+    "default": "Default",
+    "error": "Could not save settings",
+    "general": "General",
+    "line": "{label}  ·  {value}",
+    "off": "Off",
+    "on": "On",
+    "others": "Other NPCs",
+    "party": "Party",
+    "profile": "Profile",
+    "temporary": "Temporary",
+    "title": "Additional settings"
+  }
+}

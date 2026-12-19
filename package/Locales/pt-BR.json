@@ -1,0 +1,59 @@
+{
+  "belt": {
+    "title": "Mostrar consumíveis no cinto"
+  },
+  "installed": {
+    "active": "Ativo",
+    "native": "Mod nativo",
+    "shortcut": "Configurações  ·  {key}",
+    "shortcutUnavailable": "{key} indisponível. Use o botão de configurações no inventário."
+  },
+  "inventory": {
+    "inherited": "{slot} · {origin} · {value}",
+    "melee": {
+      "main": "Corpo a corpo · Mão principal",
+      "off": "Corpo a corpo · Outra mão"
+    },
+    "ranged": {
+      "main": "À distância · Mão principal",
+      "off": "À distância · Outra mão"
+    },
+    "visibility": {
+      "always": "Mostrar sempre",
+      "current": "Mostrar com o conjunto atual",
+      "dialogues": "Ocultar nos diálogos",
+      "hidden": "Ocultar sempre"
+    }
+  },
+  "mod": {
+    "description": "Exibe os dois conjuntos de armas e até quatro itens no cinto. Ajuste a visibilidade das armas por personagem e o movimento do equipamento.",
+    "title": "Visible Equipment"
+  },
+  "motion": {
+    "title": "Balanço das armas guardadas"
+  },
+  "reset": {
+    "all": "Redefinir personagens de todas as campanhas",
+    "campaign": "Redefinir campanha",
+    "character": "Redefinir personagem",
+    "confirm": "Confirmar  ·  {action}",
+    "profile": "Restaurar padrões do perfil"
+  },
+  "settings": {
+    "character": "Personagem",
+    "characters": "Personagens",
+    "close": "Fechar",
+    "custom": "Personalizado",
+    "default": "Padrão",
+    "error": "Erro ao salvar as configurações",
+    "general": "Geral",
+    "line": "{label}  ·  {value}",
+    "off": "Não",
+    "on": "Sim",
+    "others": "Outros PNJs",
+    "party": "Grupo",
+    "profile": "Perfil",
+    "temporary": "Temporário",
+    "title": "Configurações adicionais"
+  }
+}

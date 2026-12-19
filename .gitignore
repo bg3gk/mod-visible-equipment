@@ -1,0 +1,7 @@
+/target
+/dist
+/artifacts
+*.pdb
+*.log
+/.idea
+/.vs

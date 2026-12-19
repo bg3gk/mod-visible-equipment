@@ -1,0 +1,59 @@
+{
+  "belt": {
+    "title": "허리띠에 소모품 표시"
+  },
+  "installed": {
+    "active": "활성화됨",
+    "native": "네이티브 모드",
+    "shortcut": "설정  ·  {key}",
+    "shortcutUnavailable": "{key} 단축키를 사용할 수 없습니다. 소지품의 설정 버튼을 이용하세요."
+  },
+  "inventory": {
+    "inherited": "{slot} · {origin} · {value}",
+    "melee": {
+      "main": "근접 · 주 손",
+      "off": "근접 · 보조 손"
+    },
+    "ranged": {
+      "main": "원거리 · 주 손",
+      "off": "원거리 · 보조 손"
+    },
+    "visibility": {
+      "always": "항상 표시",
+      "current": "현재 세트일 때 표시",
+      "dialogues": "대화 중 숨김",
+      "hidden": "항상 숨김"
+    }
+  },
+  "mod": {
+    "description": "무기 세트 두 개와 허리띠에 달린 아이템 최대 네 개를 표시합니다. 캐릭터별 무기 표시 여부와 장비의 흔들림을 조정할 수 있습니다.",
+    "title": "Visible Equipment"
+  },
+  "motion": {
+    "title": "수납한 무기 흔들림"
+  },
+  "reset": {
+    "all": "모든 캠페인의 모든 캐릭터 초기화",
+    "campaign": "캠페인 설정 초기화",
+    "character": "캐릭터 설정 초기화",
+    "confirm": "확인  ·  {action}",
+    "profile": "프로필 기본 설정 복원"
+  },
+  "settings": {
+    "character": "캐릭터",
+    "characters": "캐릭터",
+    "close": "닫기",
+    "custom": "사용자 지정",
+    "default": "기본값",
+    "error": "설정을 저장하지 못했습니다",
+    "general": "일반",
+    "line": "{label}  ·  {value}",
+    "off": "끄기",
+    "on": "켜기",
+    "others": "다른 NPC",
+    "party": "일행",
+    "profile": "프로필",
+    "temporary": "임시",
+    "title": "추가 설정"
+  }
+}

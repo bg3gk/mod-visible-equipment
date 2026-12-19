@@ -1,0 +1,3 @@
+belt = true
+motion = true
+modes = ["Visible", "Visible", "Visible", "Visible"]

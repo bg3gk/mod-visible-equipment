@@ -1,0 +1,9 @@
+[package]
+name = "ve-placement"
+version.workspace = true
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+gatekit-sdk = { path = "../../bg3gk-new/sdk/rust" }

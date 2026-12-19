@@ -1,0 +1,59 @@
+{
+  "belt": {
+    "title": "Mostra i consumabili alla cintura"
+  },
+  "installed": {
+    "active": "Attivo",
+    "native": "Mod nativa",
+    "shortcut": "Impostazioni  ·  {key}",
+    "shortcutUnavailable": "{key} non è disponibile. Usa il pulsante delle impostazioni nell’inventario."
+  },
+  "inventory": {
+    "inherited": "{slot} · {origin} · {value}",
+    "melee": {
+      "main": "Mischia · Mano principale",
+      "off": "Mischia · Mano secondaria"
+    },
+    "ranged": {
+      "main": "Distanza · Mano principale",
+      "off": "Distanza · Mano secondaria"
+    },
+    "visibility": {
+      "always": "Mostra sempre",
+      "current": "Mostra con il set attuale",
+      "dialogues": "Nascondi nei dialoghi",
+      "hidden": "Nascondi sempre"
+    }
+  },
+  "mod": {
+    "description": "Mostra entrambi i set di armi e fino a quattro oggetti alla cintura. Regola la visibilità delle armi per ogni personaggio e il movimento dell’equipaggiamento.",
+    "title": "Visible Equipment"
+  },
+  "motion": {
+    "title": "Oscillazione delle armi riposte"
+  },
+  "reset": {
+    "all": "Ripristina i personaggi di tutte le campagne",
+    "campaign": "Ripristina campagna",
+    "character": "Ripristina personaggio",
+    "confirm": "Conferma  ·  {action}",
+    "profile": "Ripristina valori predefiniti del profilo"
+  },
+  "settings": {
+    "character": "Personaggio",
+    "characters": "Personaggi",
+    "close": "Chiudi",
+    "custom": "Personalizzato",
+    "default": "Predefinito",
+    "error": "Salvataggio non riuscito",
+    "general": "Generale",
+    "line": "{label}  ·  {value}",
+    "off": "No",
+    "on": "Sì",
+    "others": "Altri PNG",
+    "party": "Gruppo",
+    "profile": "Profilo",
+    "temporary": "Temporaneo",
+    "title": "Altre impostazioni"
+  }
+}

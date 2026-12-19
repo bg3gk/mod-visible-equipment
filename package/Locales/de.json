@@ -1,0 +1,59 @@
+{
+  "belt": {
+    "title": "Verbrauchsgegenstände am Gürtel anzeigen"
+  },
+  "installed": {
+    "active": "Aktiv",
+    "native": "Native Mod",
+    "shortcut": "Einstellungen  ·  {key}",
+    "shortcutUnavailable": "{key} ist nicht verfügbar. Öffne die Einstellungen über das Inventar."
+  },
+  "inventory": {
+    "inherited": "{slot} · {origin} · {value}",
+    "melee": {
+      "main": "Nahkampf · Haupthand",
+      "off": "Nahkampf · Nebenhand"
+    },
+    "ranged": {
+      "main": "Fernkampf · Haupthand",
+      "off": "Fernkampf · Nebenhand"
+    },
+    "visibility": {
+      "always": "Immer anzeigen",
+      "current": "Im aktuellen Set anzeigen",
+      "dialogues": "In Dialogen verbergen",
+      "hidden": "Immer verbergen"
+    }
+  },
+  "mod": {
+    "description": "Zeigt beide Waffensets und bis zu vier Gegenstände am Gürtel an. Passe die Sichtbarkeit der Waffen für jeden Charakter und die Bewegung der Ausrüstung an.",
+    "title": "Visible Equipment"
+  },
+  "motion": {
+    "title": "Schwingen weggesteckter Waffen"
+  },
+  "reset": {
+    "all": "Alle Figuren in allen Kampagnen zurücksetzen",
+    "campaign": "Kampagne zurücksetzen",
+    "character": "Figur zurücksetzen",
+    "confirm": "Bestätigen  ·  {action}",
+    "profile": "Profil auf Standardwerte zurücksetzen"
+  },
+  "settings": {
+    "character": "Charakter",
+    "characters": "Charaktere",
+    "close": "Schließen",
+    "custom": "Benutzerdefiniert",
+    "default": "Standard",
+    "error": "Speichern fehlgeschlagen",
+    "general": "Allgemein",
+    "line": "{label}  ·  {value}",
+    "off": "Aus",
+    "on": "Ein",
+    "others": "Andere NSC",
+    "party": "Gruppe",
+    "profile": "Profil",
+    "temporary": "Vorübergehend",
+    "title": "Weitere Einstellungen"
+  }
+}

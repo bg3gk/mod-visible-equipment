@@ -1,0 +1,92 @@
+rig,landmarks,radial,height,scale,form,override,label
+00802469-021a-737a-5474-3aab21956990,Sheath,0.11 0.0838 0.0833 0.0963,-0.055,1,,,BASE_Monstrosity_Minotaur
+037d1e9d-9db5-6e08-9f79-086663921d8b,Sheath,-0.0021 -0.0008 0.0047 -0.0144,0,1,,,Bipedal_Fey_Dryad
+044ab023-7076-77e6-73c2-d0f26fca0776,Sheath,,0,1,,,hum_m_044ab0
+06bbb4a6-15ed-e626-5ddc-45bf6f3a6a64,Sheath,0.1747 0.1727 0.1776 0.1677,0,1,,,BASE_Flesh_Golem
+0800cd38-a64a-107e-fbd2-5fa01e8fe916,Pelvis,0.1878 0.1522 0.1625 0.1817,0,1,,,Gnoll_Ranger
+0a5ecbd1-1e87-f992-b884-ec81a1e568a2,Sheath,,0,1,,,elf_ms_0a5ecb
+0c83cb25-ea44-ba40-7185-b3b3bbd47b67,Sheath,-0.0032 -0.0122 -0.0117 -0.0195,0,1,,,kobold
+0dd1af66-6537-b610-df68-72acda9882c8,Sheath,-0.0186 -0.0167 -0.0006 0.0321,0,1,,,BASE_Merregon
+0e2e85b3-320c-c27a-d9b2-bd853759dab6,Sheath,,0,1,,,dwr_f_0e2e85
+104fe94c-af0d-1e88-9ae7-ffd9ca05c231,Sheath,0.0411 0.0276 0.0275 0.0188,0,1,,,bugbear
+14c49eb0-1530-2240-0443-79266daf4bb8,Sheath,,0,1,,,crowd_hfl_m_14c49e
+1948f70a-21d9-3506-e023-7fe22d655be4,Pelvis,0.0994 0.0637 0.0678 0.0923,0,0.9,,,Sahuagin
+194c009e-d19b-8ec6-e1c8-85ec01cfa40e,Sheath,0 0 0 0,0,1,167ee470-5f36-4618-a423-b04f6d8dbbb2,0.0953 0.1084 0.1135 0.1005,Necromancer
+19f41f20-ac6c-6c4a-b000-4d59eefb6acb,Sheath,0.4753 0.5322 0.5247 0.4462,0,1,,,BASE_Ogres
+1e2dd487-c282-52e4-38e4-291d9a901a98,Sheath,0.0065 0.0257 0.0469 0.0336,0.18,1,,,LOW_DevilsFee_Imp_Ranged
+1ed76893-38d8-392d-2a53-e4273da22f02,Sheath,0.5246 0.7307 0.7934 0.557,0.055,1,,,Orthon_A
+24db7c92-bc91-a744-3500-2ac4377f1132,Sheath,,0,1,,,gty_m_24db7c
+26b5486d-fc27-592a-44f4-422eb7f0231e,Sheath,,0,1,,,gno_f_26b548
+28de9078-3f37-99cd-4eb0-a5eee36563fd,Pelvis,0.2341 0.2326 0.2489 0.2191,0,1,,,Myconid_Burly
+2a3681b6-d65a-9272-9cd3-5dccdca255f4,Sheath,-0.04 -0.052 -0.0492 -0.0537,0,1,,,young goblin
+2e23f5de-d0af-54cb-7e18-a113e3ee76bc,Sheath,,0,1,,,crowd_hum_f_2e23f5
+2f27bbb2-e423-829b-8b6e-5cfd0234e219,Sheath,0.0681 0.0601 0.0417 0.0452,0,1,,,hobgoblin
+39d9ffce-6d23-cbea-9a71-b3a940a329a2,Sheath,,0,1,,,crowd_hum_ms_39d9ff
+39f7b6c3-d203-6b4b-0d0b-c4f5d5a00862,Sheath,0.0049 -0.0034 0.0001 -0.0045,0,1,,,BASE_Pixie
+3c9f7092-5cf2-4ec8-f974-1b81a70f47da,Sheath,,0,1,,,tiefling
+4048939c-da37-67f8-cb3f-9d8b392ba84e,Sheath,,0,1,,,hfl_m_404893
+4c45f5ff-1811-7bc3-2e51-cfa0485ee0ef,Sheath,-0.016 -0.0417 -0.0372 -0.0121,-0.055,1,,,BASE_Deva_Male
+4f8e13c7-caae-59a0-0d94-131f78178202,Sheath,0.0077 0.0131 0.0012 -0.0273,0.055,1,,,BASE_WoodWoads
+55140823-2a5e-227f-606e-25fabb7ca51c,Sheath,-0.026 -0.0039 0.008 -0.0144,0.26,1,,,Myrmidon_Water
+55482c28-8888-f1d9-5313-2a4f68802eae,Sheath,-0.0217 -0.0252 -0.0183 -0.0217,0,1,,,BASE_Djinni
+5753f71f-0e97-d3c8-eaa7-f3e53f0b53ba,Sheath,,0,1,,,crowd_dwr_f_5753f7
+58047479-d2b9-3711-5748-71c5490bc083,Sheath,,0,1,,,elf
+5cbf9a7d-e450-3ad9-65a8-fc2a3cb05abe,Sheath,,0,1,,,drow
+5e17e7d1-f980-5284-0cfc-64f4d4cb49f4,Sheath,-0.0071 -0.0207 -0.024 -0.0328,0,1,,,Mindflayer_Form_Player
+6baabc59-f5c8-40ad-a911-c3348e009dfa,Sheath,,0,1,,,githyanki
+6cd52578-f3ab-b6de-88e2-0a99b8889f87,Sheath,,0,1,,,halfling
+6ed40674-9c19-17e6-72fe-3936ad5b75f4,Pelvis,-0.0149 -0.0375 -0.0318 -0.0096,0.11,1,,,BASE_Undead_Ghoul
+739f4283-9c62-7e4b-aba4-1246d6b466cd,Sheath,0.0773 0.0989 0.1426 0.1301,0.18,1.1,,,TollCollector
+77bb3537-652f-e97f-eae1-64ab019e6707,Sheath,,0,1,,,crowd_dwr_m_77bb35
+7ad1b9f3-cc80-997e-e22c-e91c0271a7e7,Sheath,-0.0131 -0.0383 -0.0382 -0.0316,0,1,,,Doppelganger
+7ae627c2-995d-7913-1a92-3bb7683511b6,Pelvis,0.1764 0.1074 0.1068 0.1455,-0.11,1,,,Hag_Green_Pregnant
+831fd72b-b887-d8fe-50b4-7cf8b376ad28,Sheath,,0,1,,,gnome
+85cd0295-6148-9149-b652-c3e51e4444f9,Sheath,0.0311 0.0205 0.0182 0.0175,0,1,,,Bipedal_Elemental_Azer
+8fc87e06-a7dd-5e98-d95e-8403285cbb5d,Sheath,,0,1,,,crowd_hum_m_8fc87e
+8fd1018c-6615-1b50-088f-6644351aea1b,Pelvis,-0.0153 0.0102 0.0364 -0.0139,0.055,1,,,BASE_Meenlock
+9268a3a5-ddaf-67e0-45c1-5d003060262e,Pelvis,0.0823 0.0699 0.0806 0.0689,0,1,098202ac-cc63-432b-bff4-6f386ff14f6f,.0657 .0640 .0732 .0688,goblin
+940d7133-ca63-1c29-e01e-d54e3af7fd0f,Sheath,0.0772 0.0478 0.0545 0.0624,0,0.9,,,BASE_WATCHER_Steel_Bipedal_A
+957ba883-14f8-5b2d-6d5f-eb9c9ed61584,Sheath,,0,1,,,strong_female
+95af5507-fecd-d90f-975f-749568dbe123,Sheath,,0,1,,,hel_ms_95af55
+98ba88e0-6c5e-f425-22a6-f1f7f0e09287,Pelvis,0.1248 0.1058 0.1037 0.1068,0,1,,,BASE_Bipedal_Fey_GreenHag
+99e8dd92-ca99-f1a9-2ec6-b84f76e2ed1b,Sheath,-0.0403 -0.0098 -0.006 -0.0083,0,1,,,Myconid_Slender
+9eae9d41-8105-19e1-b68a-a32eb1bf977c,Sheath,,0,1,,,hum_f_9eae9d
+9ebd420d-de6c-6ea4-56e1-5c8b148e9093,Sheath,-0.1166 -0.1422 -0.1452 -0.1381,-0.32,1,,,BASE_Kuotoa
+a2fcef12-6006-5857-1875-8fe3026001be,Sheath,0.0178 0.0184 0.0222 0.0143,0,1,,,BASE_Children_Fey
+a4455ad3-4e3e-ff16-d159-f147cd263e13,Sheath,-0.0208 -0.0248 -0.0224 -0.0275,0,1,,,Meazel
+aefea06b-163c-6dfc-2993-9cf8ee9895f1,Sheath,0 0 0 0,0,1,42b84c14-b428-491b-9cdc-d6a1a2966c27,0.0296 0.0325 0.0319 0.01,dwarf
+af214a43-32fd-7b81-8305-0e1568a7099d,Sheath,,0,1,,,tif_m_af214a
+afb7a0c4-378a-7a57-e4c0-9760df8bc9c9,Sheath,-0.0119 -0.0007 0.0062 -0.0134,0,1,,,Quasit_A
+b3cc762f-bd43-5313-9855-4ad7b6882324,Sheath,-0.015 -0.0544 -0.0578 -0.0339,-0.11,1,,,BASE_Mummy_Humans_Female
+ba9d3be6-81e6-76a8-ae2a-97ef1054c8cc,Sheath,0.8095 0.8114 0.8034 0.8016,0,0.9,,,Brewer_A
+bd356a57-0fc5-fce3-8441-7d6e3fdc6722,Sheath,0.061 0.0531 0.0545 0.0716,0.18,1,,,BASE_Myrmidon
+bef09850-8626-6ab5-a20b-6915c97d30b1,Pelvis,0.1482 0.1469 0.1386 0.098,0.26,1,,,BASE_Monstrosity_Ettercap
+c13fe973-6385-099d-73cd-7b17faedde27,Sheath,-0.0184 -0.0328 -0.0201 0.0052,0.18,1,,,Surgeon
+c2518ddf-83ab-8cd5-59e4-d82cb2efe2d4,Pelvis,0.0322 0.0162 0.0208 0.0375,0.11,1,,,BASE_Undead_Ghoul_Ghast
+c530f969-2014-30e1-eb9a-51fc3b34fec1,Sheath,,0,1,,,hel_m_c530f9
+c6985f9e-c0b7-2db8-7f7d-71ae6b4bf863,Pelvis,0.0454 0.0341 0.0359 0.0515,0,1,,,BASE_Mindflayer
+c7362bee-be85-a2a1-075b-4861e61e2c32,Sheath,,0,1,,,dragonborn
+c8d23df6-e9bd-a03b-2bda-55e24a7e2e27,Sheath,,0,1,,,hrc_f_c8d23d
+c9a28d63-6d55-a645-e521-ccb11bcd1513,Sheath,,0,1,,,halforc
+d004419a-e501-4c8a-25ee-103b23868f85,Sheath,,0,1,,,crowd_hfl_f_d00441
+d750de75-d89b-ed9b-b809-dbfc8cd575d3,Sheath,,0,1,,,hel_fs_d750de
+d8b9d6a0-4591-4ec2-107d-abb70bae61fe,Sheath,,0,1,,,dgb_f_d8b9d6
+da2c78c1-eda9-ca08-4d27-8b28462514f5,Pelvis,0.0066 0.0004 0.0046 0.002,0,1,,,BASE_Monstrosity_Harpy
+db6f2d6d-6d3f-8b36-2e13-ed1dec889a2d,Pelvis,0.0718 0.0573 0.0618 0.0599,0,1,,,female goblin
+dbef5a87-9b46-eb72-33a6-ca5c8edfe70a,Sheath,-0.002 -0.0099 -0.0028 -0.0059,0,1,,,BASE_Children_Tieflings
+e023febb-3591-5c6e-14e3-13f98b3f37c8,Sheath,,0,1,,,crowd_hum_fs_e023fe
+e06b4707-e4b9-3b32-9a9a-c7ebc84679ad,Sheath,,0,1,,,tif_ms_e06b47
+e076a8f1-584d-a428-5240-a7c32c310124,Sheath,0.1539 0.0999 0.0329 -0.0118,-0.11,1,,,S_WYR_Circus_SculptorAssistant
+e07c0e5e-623b-36bf-1415-5e3bad3355e3,Sheath,,0,1,,,tif_fs_e07c0e
+e19d69a8-3869-2884-690c-18aa93a8d723,Sheath,-0.0119 -0.0166 -0.0067 0.0087,0,1,,,BHAAL_Butler
+e47a3fd4-f49d-1535-142c-b368cb49acc0,Sheath,-0.0058 -0.0128 -0.0051 -0.0071,0,1,,,BASE_Children
+e7b96b01-af9c-835b-e6b5-f1a75f7b538b,Sheath,,0,1,,,strong_male
+ea51ebcb-7db8-767d-8906-6308e5c2deae,Sheath,,0,1,,,elf_fs_ea51eb
+ebc63c9e-de8c-6d39-3be7-4a96a4474a12,Pelvis,-0.0347 -0.0324 -0.0305 -0.0393,0.055,1,,,Automaton_A
+ed567ec2-c01e-cafe-fb71-a0d865bd88dd,Spine2,0.6931 -0.1767 -0.1681 0.6613,0.26,2.75,,,ApostleOfMyrkul
+ed6a71c3-2183-58ae-4842-3b2cfced68d0,Sheath,-0.0106 -0.0165 -0.0125 -0.0208,0,1,,,BASE_Deva_Female
+edda91cd-d2be-3296-087c-45477f36daaa,Sheath,,0,1,,,human
+ede33357-921f-52a8-dfa4-288a5ee8a784,Pelvis,0.0911 0.1001 0.101 0.0678,0,1,,,BASE_Demon_Raphael
+f658b259-fde7-9462-f790-b7321f5576cf,Sheath,-0.0093 0.1291 0.1334 0.009,-0.11,1,,,BASE_Drider
+f87723d4-9504-9cd5-e9a8-25541cb2dbe7,Sheath,0.0323 0.016 0.0117 0.0064,0,1,,,BASE_Dark_Justiciar_Giant
+ff259dad-f1e3-e3f6-05ef-a7ce77c14893,Sheath,,0,1,,,halfelf

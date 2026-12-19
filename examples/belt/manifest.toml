@@ -1,0 +1,16 @@
+manifest_version = 1
+id = "example/potions"
+title = "Healing potion belt rule"
+author = "Visible Equipment contributors"
+version = "1.0.0"
+description = "Adjust the healing potion's size, rotation and glow on the belt."
+api = 2
+builds = [27290467]
+side = "client"
+schema = 1
+
+[dependencies]
+"gwynerva/visible-equipment" = "1.0.0"
+
+[resources]
+belt_rules = "BeltRules"

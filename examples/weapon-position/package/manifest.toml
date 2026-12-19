@@ -1,0 +1,10 @@
+manifest_version = 1
+id = "example/weapon-position"
+title = "Weapon Position"
+description = "Move the main-hand ranged weapon 5 mm along the local Z axis."
+author = "GateKit"
+version = "1.0.0"
+api = 2
+schema = 1
+side = "client"
+entry = "Example_WeaponPosition.wasm"

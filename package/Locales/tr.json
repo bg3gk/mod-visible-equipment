@@ -1,0 +1,59 @@
+{
+  "belt": {
+    "title": "Sarf malzemelerini kemerde göster"
+  },
+  "installed": {
+    "active": "Etkin",
+    "native": "Yerel mod",
+    "shortcut": "Ayarlar  ·  {key}",
+    "shortcutUnavailable": "{key} kullanılamıyor. Envanterdeki ayarlar düğmesini kullan."
+  },
+  "inventory": {
+    "inherited": "{slot} · {origin} · {value}",
+    "melee": {
+      "main": "Yakın dövüş · Ana el",
+      "off": "Yakın dövüş · Diğer el"
+    },
+    "ranged": {
+      "main": "Menzilli · Ana el",
+      "off": "Menzilli · Diğer el"
+    },
+    "visibility": {
+      "always": "Her zaman göster",
+      "current": "Geçerli sette göster",
+      "dialogues": "Diyaloglarda gizle",
+      "hidden": "Her zaman gizle"
+    }
+  },
+  "mod": {
+    "description": "İki silah setini ve kemerde en fazla dört eşyayı gösterir. Her karakterin silah görünürlüğünü ve ekipmanın hareketini ayarlayabilirsin.",
+    "title": "Visible Equipment"
+  },
+  "motion": {
+    "title": "Kaldırılan silahların salınımı"
+  },
+  "reset": {
+    "all": "Tüm maceralardaki tüm karakterleri sıfırla",
+    "campaign": "Seferi sıfırla",
+    "character": "Karakteri sıfırla",
+    "confirm": "Onayla  ·  {action}",
+    "profile": "Profil varsayılanlarını geri yükle"
+  },
+  "settings": {
+    "character": "Karakter",
+    "characters": "Karakterler",
+    "close": "Kapat",
+    "custom": "Özel",
+    "default": "Varsayılan",
+    "error": "Ayarlar kaydedilemedi",
+    "general": "Genel",
+    "line": "{label}  ·  {value}",
+    "off": "Kapalı",
+    "on": "Açık",
+    "others": "Diğer NPC’ler",
+    "party": "Grup",
+    "profile": "Profil",
+    "temporary": "Geçici",
+    "title": "Ek ayarlar"
+  }
+}

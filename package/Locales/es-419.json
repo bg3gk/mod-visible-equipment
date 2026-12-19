@@ -1,0 +1,59 @@
+{
+  "belt": {
+    "title": "Mostrar consumibles en el cinturón"
+  },
+  "installed": {
+    "active": "Activo",
+    "native": "Mod nativo",
+    "shortcut": "Ajustes  ·  {key}",
+    "shortcutUnavailable": "{key} no está disponible. Usa el botón de ajustes del inventario."
+  },
+  "inventory": {
+    "inherited": "{slot} · {origin} · {value}",
+    "melee": {
+      "main": "Cuerpo a cuerpo · Principal",
+      "off": "Cuerpo a cuerpo · Secundaria"
+    },
+    "ranged": {
+      "main": "A distancia · Principal",
+      "off": "A distancia · Secundaria"
+    },
+    "visibility": {
+      "always": "Mostrar siempre",
+      "current": "Mostrar con el conjunto actual",
+      "dialogues": "Ocultar en los diálogos",
+      "hidden": "Ocultar siempre"
+    }
+  },
+  "mod": {
+    "description": "Muestra ambos conjuntos de armas y hasta cuatro objetos en el cinturón. Ajusta la visibilidad de las armas de cada personaje y el movimiento del equipo.",
+    "title": "Visible Equipment"
+  },
+  "motion": {
+    "title": "Balanceo de las armas guardadas"
+  },
+  "reset": {
+    "all": "Restablecer personajes de todas las campañas",
+    "campaign": "Restablecer campaña",
+    "character": "Restablecer personaje",
+    "confirm": "Confirmar  ·  {action}",
+    "profile": "Restaurar valores predeterminados del perfil"
+  },
+  "settings": {
+    "character": "Personaje",
+    "characters": "Personajes",
+    "close": "Cerrar",
+    "custom": "Personalizado",
+    "default": "Predeterminado",
+    "error": "No se pudo guardar la configuración",
+    "general": "General",
+    "line": "{label}  ·  {value}",
+    "off": "No",
+    "on": "Sí",
+    "others": "Otros PNJ",
+    "party": "Grupo",
+    "profile": "Perfil",
+    "temporary": "Temporal",
+    "title": "Ajustes adicionales"
+  }
+}

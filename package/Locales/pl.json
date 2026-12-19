@@ -1,0 +1,59 @@
+{
+  "belt": {
+    "title": "Pokazuj przedmioty zużywalne przy pasie"
+  },
+  "installed": {
+    "active": "Aktywny",
+    "native": "Mod natywny",
+    "shortcut": "Ustawienia  ·  {key}",
+    "shortcutUnavailable": "Skrót {key} jest niedostępny. Użyj przycisku ustawień w ekwipunku."
+  },
+  "inventory": {
+    "inherited": "{slot} · {origin} · {value}",
+    "melee": {
+      "main": "Wręcz · Główna ręka",
+      "off": "Wręcz · Druga ręka"
+    },
+    "ranged": {
+      "main": "Dystans · Główna ręka",
+      "off": "Dystans · Druga ręka"
+    },
+    "visibility": {
+      "always": "Zawsze pokazuj",
+      "current": "Pokazuj w bieżącym zestawie",
+      "dialogues": "Ukrywaj w dialogach",
+      "hidden": "Zawsze ukrywaj"
+    }
+  },
+  "mod": {
+    "description": "Wyświetla oba zestawy broni i do czterech przedmiotów przy pasie. Dostosuj widoczność broni każdej postaci i ruch wyposażenia.",
+    "title": "Visible Equipment"
+  },
+  "motion": {
+    "title": "Kołysanie schowanej broni"
+  },
+  "reset": {
+    "all": "Zresetuj postacie we wszystkich kampaniach",
+    "campaign": "Zresetuj kampanię",
+    "character": "Zresetuj postać",
+    "confirm": "Potwierdź  ·  {action}",
+    "profile": "Przywróć domyślne ustawienia profilu"
+  },
+  "settings": {
+    "character": "Postać",
+    "characters": "Postacie",
+    "close": "Zamknij",
+    "custom": "Niestandardowe",
+    "default": "Domyślne",
+    "error": "Nie można zapisać ustawień",
+    "general": "Ogólne",
+    "line": "{label}  ·  {value}",
+    "off": "Wył.",
+    "on": "Wł.",
+    "others": "Pozostali BN",
+    "party": "Drużyna",
+    "profile": "Profil",
+    "temporary": "Tymczasowo",
+    "title": "Dodatkowe ustawienia"
+  }
+}

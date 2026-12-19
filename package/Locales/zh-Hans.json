@@ -1,0 +1,59 @@
+{
+  "belt": {
+    "title": "在腰带上显示消耗品"
+  },
+  "installed": {
+    "active": "已启用",
+    "native": "原生模组",
+    "shortcut": "设置  ·  {key}",
+    "shortcutUnavailable": "快捷键 {key} 不可用。请使用物品栏中的设置按钮。"
+  },
+  "inventory": {
+    "inherited": "{slot} · {origin} · {value}",
+    "melee": {
+      "main": "近战 · 主手",
+      "off": "近战 · 副手"
+    },
+    "ranged": {
+      "main": "远程 · 主手",
+      "off": "远程 · 副手"
+    },
+    "visibility": {
+      "always": "始终显示",
+      "current": "当前套装时显示",
+      "dialogues": "对话时隐藏",
+      "hidden": "始终隐藏"
+    }
+  },
+  "mod": {
+    "description": "同时显示两套武器和最多四件腰带物品。可以分别设置每个角色的武器显示方式，并调整装备的摆动。",
+    "title": "Visible Equipment"
+  },
+  "motion": {
+    "title": "收起武器时的摆动"
+  },
+  "reset": {
+    "all": "重置所有战役中的所有角色",
+    "campaign": "重置战役设置",
+    "character": "重置角色设置",
+    "confirm": "确认  ·  {action}",
+    "profile": "恢复配置文件默认设置"
+  },
+  "settings": {
+    "character": "角色",
+    "characters": "角色",
+    "close": "关闭",
+    "custom": "自定义",
+    "default": "默认",
+    "error": "无法保存设置",
+    "general": "常规",
+    "line": "{label}  ·  {value}",
+    "off": "关闭",
+    "on": "开启",
+    "others": "其他非玩家角色",
+    "party": "队伍",
+    "profile": "个人资料",
+    "temporary": "临时",
+    "title": "更多设置"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "belt": {
+    "title": "消耗品をベルトに表示"
+  },
+  "installed": {
+    "active": "有効",
+    "native": "ネイティブMOD",
+    "shortcut": "設定  ·  {key}",
+    "shortcutUnavailable": "{key} を使用できません。インベントリの設定ボタンを使ってください。"
+  },
+  "inventory": {
+    "inherited": "{slot} · {origin} · {value}",
+    "melee": {
+      "main": "近接 · メインハンド",
+      "off": "近接 · オフハンド"
+    },
+    "ranged": {
+      "main": "遠隔 · メインハンド",
+      "off": "遠隔 · オフハンド"
+    },
+    "visibility": {
+      "always": "常に表示",
+      "current": "現在のセットで表示",
+      "dialogues": "会話中は非表示",
+      "hidden": "常に非表示"
+    }
+  },
+  "mod": {
+    "description": "両方の武器セットとベルトのアイテムを最大4個まで表示します。キャラクターごとの武器の表示や装備の揺れを調整できます。",
+    "title": "Visible Equipment"
+  },
+  "motion": {
+    "title": "収納中の武器の揺れ"
+  },
+  "reset": {
+    "all": "全キャンペーンの全キャラクターをリセット",
+    "campaign": "キャンペーン設定をリセット",
+    "character": "キャラクター設定をリセット",
+    "confirm": "確認  ·  {action}",
+    "profile": "プロフィールの初期設定に戻す"
+  },
+  "settings": {
+    "character": "キャラクター",
+    "characters": "キャラクター",
+    "close": "閉じる",
+    "custom": "カスタム",
+    "default": "既定",
+    "error": "設定を保存できませんでした",
+    "general": "一般",
+    "line": "{label}  ·  {value}",
+    "off": "オフ",
+    "on": "オン",
+    "others": "その他のNPC",
+    "party": "パーティー",
+    "profile": "プロフィール",
+    "temporary": "一時的",
+    "title": "追加設定"
+  }
+}

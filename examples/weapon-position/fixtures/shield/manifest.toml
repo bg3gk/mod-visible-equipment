@@ -1,0 +1,10 @@
+manifest_version = 1
+id = "example/shield-probe"
+title = "Shield placement probe"
+description = "Check how a change to the melee off-hand mount affects hand crossbow clearance."
+author = "GateKit"
+version = "1.0.0"
+api = 2
+schema = 1
+side = "client"
+entry = "Example_ShieldProbe.wasm"

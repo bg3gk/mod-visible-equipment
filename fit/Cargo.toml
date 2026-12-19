@@ -1,0 +1,8 @@
+[package]
+name = "ve-fit"
+version.workspace = true
+edition = "2024"
+publish = false
+
+[dependencies]
+glam = {version="0.30", features=["scalar-math"]}

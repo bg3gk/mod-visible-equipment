@@ -1,0 +1,57 @@
+[package]
+name = "weapon-position"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[[example]]
+name = "fault"
+path = "fixtures/fault.rs"
+crate-type = ["cdylib"]
+test = false
+
+[[example]]
+name = "exhaust"
+path = "fixtures/exhaust.rs"
+crate-type = ["cdylib"]
+test = false
+
+[[example]]
+name = "short-reply"
+path = "fixtures/short-reply.rs"
+crate-type = ["cdylib"]
+test = false
+
+[[example]]
+name = "changed-import"
+path = "fixtures/changed-import.rs"
+crate-type = ["cdylib"]
+test = false
+
+[[example]]
+name = "shield-neutral"
+path = "fixtures/shield-neutral.rs"
+crate-type = ["cdylib"]
+test = false
+
+[[example]]
+name = "shield-offset"
+path = "fixtures/shield-offset.rs"
+crate-type = ["cdylib"]
+test = false
+
+[dependencies]
+ve-placement = { path = "../../placement" }
+gatekit-sdk = { path = "../../../bg3gk-new/sdk/rust" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+strip = true
