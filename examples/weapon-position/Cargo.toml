@@ -48,7 +48,7 @@ test = false
 
 [dependencies]
 ve-placement = { path = "../../placement" }
-gatekit-sdk = { path = "../../../bg3gk-new/sdk/rust" }
+gatekit-sdk = { path = "../../.gatekit/sdk/rust" }
 
 [profile.release]
 opt-level = "s"

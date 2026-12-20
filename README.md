@@ -1,5 +1,7 @@
 # Visible Equipment - Weapons, Shields and Belt Items
 
+An official mod for the [GateKit ecosystem](https://github.com/bg3gk/gatekit). [Download GateKit Manager](https://github.com/bg3gk/gatekit/releases/download/v0.1.0-alpha.1/GateKit-Manager.zip) for Windows x64.
+
 Draw your sword and keep your bow in sight. Carry your shield on your back and hang potions and scrolls from your belt. With Visible Equipment for Baldur’s Gate 3, you decide what shows on each party member right from the inventory.
 
 ![Inventory and belt items in the Act 1 Magic Mirror](package/banner.webp)
@@ -29,4 +31,4 @@ Close the game using that profile. In **Mods**, check the replacement package fo
 
 ## Development
 
-See the [build and test guide](DEV.md), [package contract](docs/distribution.md), [architecture](docs/architecture.md) and [notices](NOTICE.md).
+The mod uses GateKit’s equipment events, profile storage and localization. See the [build and test guide](DEV.md), [package contract](docs/distribution.md) and [architecture](docs/architecture.md).

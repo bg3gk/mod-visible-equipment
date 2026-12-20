@@ -1,0 +1,10 @@
+manifest_version = 1
+id = "example/native-shield"
+author = "GateKit"
+version = "1.0.0"
+title = "Native shield offset"
+description = "Tests melee off-hand clearance with a shield equipped. The installed handler leaves every mount unchanged."
+api = 2
+side = "client"
+schema = 1
+entry = "Example_NativeShield.dll"

@@ -1,7 +1,7 @@
 # Building and testing Visible Equipment
 
 Use Windows x64, the MSVC linker and the [pinned Rust release](rust-toolchain.toml).
-Follow the [standalone SDK setup](docs/distribution.md#standalone-sdk) and run
+Run [gatekit build](docs/distribution.md) to prepare the SDK, then run
 these checks from the mod root. The workspace and the separate
 [Weapon Position example](docs/api.md#building-and-exercising-the-guest)
 share `target/` by default. Set `CARGO_TARGET_DIR` to an absolute directory
@@ -13,8 +13,10 @@ cargo fmt --manifest-path examples/weapon-position/Cargo.toml -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --all-targets --locked
 cargo test --lib --locked --features fx-trace
-cargo run --locked -p ve-tools -- pack
+gatekit package
 ```
+
+The optional [qualification suite](qualification/README.md) checks compiled guests, effects and live observations against a full GateKit source checkout.
 
 The [inventory image test](tools/examples/inventory.rs) requires the
 [empty Installed panel](tools/tests/fixtures/installed-empty.png) to
@@ -41,8 +43,7 @@ cargo test --locked --release -p ve-fit -- --ignored --nocapture --test-threads=
 cargo test --locked --release --lib --features fx-trace -- --ignored measured_garment_reuse --nocapture
 ~~~
 
-See [packaging](docs/distribution.md) for validation. Update dependency
-notices only when dependencies change.
+See [packaging](docs/distribution.md) for validation.
 
 ## Regression checklist
 

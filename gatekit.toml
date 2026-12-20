@@ -1,0 +1,38 @@
+[build]
+sdk = "0.1.0-alpha.1"
+package = "visible-equipment"
+features = ["fx-trace", "no-graphics"]
+files = [
+    "BeltRules/README.md",
+    "Defaults/settings.toml",
+    "Effects/Public/Gwynerva_VisibleEquipment/Assets/Effects/VE_ScrollHalo_Abjuration.lsfx",
+    "Effects/Public/Gwynerva_VisibleEquipment/Assets/Effects/VE_ScrollHalo_Conjuration.lsfx",
+    "Effects/Public/Gwynerva_VisibleEquipment/Assets/Effects/VE_ScrollHalo_Divination.lsfx",
+    "Effects/Public/Gwynerva_VisibleEquipment/Assets/Effects/VE_ScrollHalo_Enchantment.lsfx",
+    "Effects/Public/Gwynerva_VisibleEquipment/Assets/Effects/VE_ScrollHalo_Evocation.lsfx",
+    "Effects/Public/Gwynerva_VisibleEquipment/Assets/Effects/VE_ScrollHalo_Illusion.lsfx",
+    "Effects/Public/Gwynerva_VisibleEquipment/Assets/Effects/VE_ScrollHalo_Necromancy.lsfx",
+    "Effects/Public/Gwynerva_VisibleEquipment/Assets/Effects/VE_ScrollHalo_Revivify.lsfx",
+    "Effects/Public/Gwynerva_VisibleEquipment/Assets/Effects/VE_ScrollHalo_Transmutation.lsfx",
+    "Effects/Public/Shared/Content/Assets/Effects/Effects/[PAK]_VE_ScrollHalo/_merged.lsf",
+    "Effects/Public/Shared/Content/Assets/Effects/Materials/[PAK]_VE_ScrollHalo/_merged.lsf",
+    "Locales/de.json",
+    "Locales/en.json",
+    "Locales/es-419.json",
+    "Locales/es.json",
+    "Locales/fr.json",
+    "Locales/it.json",
+    "Locales/ja.json",
+    "Locales/ko.json",
+    "Locales/pl.json",
+    "Locales/pt-BR.json",
+    "Locales/ru.json",
+    "Locales/tr.json",
+    "Locales/uk.json",
+    "Locales/zh-Hans.json",
+    "Locales/zh-Hant.json",
+    "Notices.txt",
+    "banner.webp",
+    "icon.webp",
+    "manifest.toml",
+]

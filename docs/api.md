@@ -29,7 +29,7 @@ clearance.
 ## Building and exercising the guest
 
 Install the pinned Rust toolchain and the `wasm32-unknown-unknown` target.
-Use the [adjacent SDK or an explicit validator path](distribution.md#verification).
+Use the [configured SDK or an explicit validator path](distribution.md#verification).
 With the locked dependencies available locally, run this from the
 Visible Equipment root. Choose a new output directory.
 
@@ -70,21 +70,15 @@ After a call failure, verify the faulty guest stops contributing while the
 fit and independent visibility rule survive. A replacement prepared before
 the fault must fail as stale. Reload a fresh `base` and confirm 5 mm again.
 
-For a synthetic Host check use absolute paths. Set `GATEKIT_WEAPON_VARIANTS`
-to `probes`, `GATEKIT_WASM_PACKAGE` to the complete `base` package,
-`GATEKIT_VE_PACKAGE` to the VE folder or ZIP, `GATEKIT_VISIBILITY_PACKAGE`
-to the GateKit `examples/dialogue-bow` package and
-`GATEKIT_INVALID_RECEIPT` to the `invalid_receipt.wasm` test guest.
-Build that guest from the GateKit workspace before running the test.
+For the offline [qualification suite](../qualification/README.md), set
+`GATEKIT_WASM_PACKAGE` to the absolute path of the complete `base` package.
+Run from the mod root.
 
 ~~~text
-cargo build --locked --offline --release --target wasm32-unknown-unknown --manifest-path examples/dialogue-bow/Cargo.toml --example invalid_receipt
-cargo test --locked --offline -p gatekit-host --lib -- --ignored installed_placement_recovery
+cargo test --manifest-path qualification/Cargo.toml --locked --offline --example placement_scale -- --ignored ranged_main_hand_batch
 ~~~
 
-Host uses the installed contracts and real Wasm guests with a simulated
-native provider. This checks ten repeated adjustments after each recovery.
-Measure the displayed equipment separately in the game.
+This checks all eight slots in ten batches. Verify the displayed equipment separately in the game.
 
 ## Measuring a ranged attachment
 
@@ -170,11 +164,11 @@ adds 40 mm on local Z for slot 1. The service identifies the slot. Confirm
 that the melee off-hand item is a shield independently. The test would also
 move a dagger in that slot.
 
-To verify the compiled guests in Host, set `GATEKIT_SHIELD_PROBE` to the
-absolute parent of `neutral` and `offset`. From the GateKit workspace run
+To verify the compiled guests offline, set `GATEKIT_SHIELD_PROBE` to the
+absolute parent of `neutral` and `offset`. From the mod root run
 
 ~~~text
-cargo test --locked --offline -p gatekit-host --lib -- --ignored shield_probe_only_changes_the_melee_off_hand
+cargo test --manifest-path qualification/Cargo.toml --locked --offline --example placement_scale -- --ignored shield_probe_only_changes_the_melee_off_hand
 ~~~
 
 For each renderer, use a private developer profile, a copied save and a

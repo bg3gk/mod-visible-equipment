@@ -1,7 +1,5 @@
 //! Build a standalone Wasm contributor and validate its package without a
 //! running game. Optional diagnostic variants live in separate directories.
-#[path = "../src/validator.rs"]
-mod validator;
 
 use serde_json::Value;
 use std::{
@@ -16,7 +14,7 @@ const POSITION: &str = include_str!("../../examples/weapon-position/package/mani
 const SHIELD: &str = include_str!("../../examples/weapon-position/fixtures/shield/manifest.toml");
 const USAGE: &str = "Usage: placement NEW_DIRECTORY [--checks]
 Build and validate a Weapon Position package. Use --checks for recovery and shield probes.
-Use the adjacent SDK or set GATEKIT_VALIDATOR to an absolute validator path.";
+Make gatekit available on PATH.";
 
 fn build(checks: bool) -> io::Result<BTreeMap<String, PathBuf>> {
     let mut cargo = Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
@@ -114,7 +112,7 @@ fn main() -> io::Result<()> {
             "Choose a new directory. Existing outputs are never replaced.",
         ));
     }
-    let validator = validator::path()?;
+    let validator = "gatekit.exe";
     let modules = build(checks)?;
     let mut packages = vec![(
         "weapon_position",
@@ -156,7 +154,8 @@ fn main() -> io::Result<()> {
         fs::File::create_new(package.join("manifest.toml"))?.write_all(source.as_bytes())?;
         fs::File::create_new(package.join(format!("{name}.wasm")))?
             .write_all(&fs::read(module)?)?;
-        let output = Command::new(&validator)
+        let output = Command::new(validator)
+            .args(["validate", "--json"])
             .arg(&package)
             .stderr(Stdio::inherit())
             .output()
