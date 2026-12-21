@@ -27,7 +27,7 @@ One measurement per cold case cannot establish a distribution.
 
 Use one placement handler with a shield and two hand crossbows. Enable
 layout and socket tracing in a test profile.
-In a [developer session](../../.gatekit/crates/host/DEVELOPER.md#reload-in-the-running-profile)
+In a [developer session](https://github.com/bg3gk/gatekit/blob/main/crates/host/DEVELOPER.md#reload-in-the-running-profile)
 subscribe with `:on fit obs`. Keep the connection's JSONL from the first
 line. Stage the baseline, a local edit and the baseline again. Wait for
 each committed revision and its shield and crossbow observations. For

@@ -1,12 +1,12 @@
 # Visible Equipment - Weapons, Shields and Belt Items
 
-An official mod for the [GateKit ecosystem](https://github.com/bg3gk/gatekit). Use the matching GateKit Manager build for Windows x64.
+An official mod for the [GateKit ecosystem](https://github.com/bg3gk/gatekit). Use GateKit Manager 0.1.0-alpha.2 for Windows x64.
 
 Draw your sword and keep your bow in sight. Carry your shield on your back and hang potions and scrolls from your belt. With Visible Equipment for Baldur’s Gate 3, you decide what shows on each party member right from the inventory.
 
 ![Inventory and belt items in the Act 1 Magic Mirror](package/banner.webp)
 
-**Alpha · Windows x64 · [GateKit](https://github.com/bg3gk/gatekit) API 2 · Steam build 27290467 · DX11 and Vulkan**
+**1.0.0-alpha.2 · Windows x64 · [GateKit](https://github.com/bg3gk/gatekit) API 2 · Steam build 27290467 · DX11 and Vulkan**
 
 ## What you see
 
@@ -18,7 +18,9 @@ These changes are cosmetic. Character preferences travel with the save. The mod 
 
 ## Install
 
-1. Close the game in the target profile and keep a backup of your saves. Use the [player build](docs/distribution.md) of `Gwynerva_VisibleEquipment-1.0.0.gkm`.
+**Back up your profile and saves first.** Data from earlier draft builds is incompatible with this alpha. Use a separate profile and copies of your saves for testing.
+
+1. Close the game in the target profile. Use the [player build](docs/distribution.md) of `Gwynerva_VisibleEquipment-1.0.0-alpha.2.gkm`.
 2. Select your profile in GateKit Manager. Open **Mods → Install**, choose a GateKit package and select the GKM. You can also place the file in the selected profile under `Mods`.
 3. Enable Visible Equipment in the selected profile. Choose DX11 or Vulkan and press **Play**.
 4. In the inventory, open the control at a weapon slot. Choose **Default**, a specific mode or **Additional settings**. On a controller, use the equipment options near the weapon set selector. **Shift+F11** requests the same settings in a supported game view.

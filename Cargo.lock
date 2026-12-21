@@ -141,7 +141,7 @@ dependencies = [
 
 [[package]]
 name = "gatekit-i18n"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "fixed_decimal",
  "gatekit-sdk",
@@ -573,21 +573,21 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
 name = "ve-fit"
-version = "1.0.0"
+version = "1.0.0-alpha.2"
 dependencies = [
  "glam",
 ]
 
 [[package]]
 name = "ve-placement"
-version = "1.0.0"
+version = "1.0.0-alpha.2"
 dependencies = [
  "gatekit-sdk",
 ]
 
 [[package]]
 name = "ve-tools"
-version = "1.0.0"
+version = "1.0.0-alpha.2"
 dependencies = [
  "image",
  "serde_json",
@@ -603,7 +603,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "visible-equipment"
-version = "1.0.0"
+version = "1.0.0-alpha.2"
 dependencies = [
  "ash",
  "crc32fast",

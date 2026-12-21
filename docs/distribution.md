@@ -1,8 +1,8 @@
 # GateKit package
 
 Run `gatekit setup` once, then `gatekit package` from the project root.
-GateKit resolves the pinned SDK in [gatekit.toml](../gatekit.toml), checks
-the DLL exports and writes `dist/Gwynerva_VisibleEquipment-1.0.0.gkm`.
+GateKit resolves SDK 0.1.0-alpha.2 pinned in [gatekit.toml](../gatekit.toml), checks
+the DLL exports and writes `dist/Gwynerva_VisibleEquipment-1.0.0-alpha.2.gkm`.
 For an offline SDK supply `--sdk-archive PATH --sha256 HASH` on the first
 build. Cargo dependencies must already be cached for offline work.
 
@@ -13,9 +13,9 @@ GateKit compiles the [belt rules](../BeltRules/rules.toml) and their schema into
 ## Verification
 
 ```text
-gatekit validate dist/Gwynerva_VisibleEquipment-1.0.0.gkm
-gatekit validate examples/belt
-gatekit validate examples/halo
+gatekit validate dist/Gwynerva_VisibleEquipment-1.0.0-alpha.2.gkm
+gatekit validate examples/belt/gatekit.toml --schema gatekit.toml
+gatekit validate examples/halo/gatekit.toml --schema gatekit.toml
 ```
 
 ## Diagnostic builds

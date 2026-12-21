@@ -360,6 +360,29 @@ pub(super) enum ComponentState {
     Present(usize),
 }
 
+/// A newly issued handle can precede publication of its directory entry.
+/// Only the exact generation still occupying the slot at issue is ambiguous.
+/// Once it changes, normal expiry checks apply even before a component arrives.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Issuance(Option<u32>);
+
+impl Issuance {
+    pub(super) fn capture(w: World, h: Handle) -> Self {
+        let previous = w
+            .native()
+            .filter(|native| native.ready())
+            .and_then(ClientWorld::pool)
+            .and_then(|pool| pool.salt(h))
+            .filter(|salt| !salt.matches(h))
+            .map(|salt| salt.generation);
+        Self(previous)
+    }
+
+    pub(super) fn read(&mut self, w: World, h: Handle, id: Id) -> Option<ComponentState> {
+        w.component_after_issue(h, id, self)
+    }
+}
+
 impl World<'_> {
     pub(super) fn native(&self) -> Option<&ClientWorld> {
         if !plausible(self.ptr, size_of::<ClientWorld>()) || !self.ptr.is_multiple_of(8) {
@@ -410,6 +433,14 @@ impl World<'_> {
     /// Persistent components of a previously issued handle in this world.
     /// None means that the current phase cannot prove presence or absence.
     pub(super) fn component_state(self, h: Handle, id: Id) -> Option<ComponentState> {
+        self.component_after_issue(h, id, &mut Issuance::default())
+    }
+    fn component_after_issue(
+        self,
+        h: Handle,
+        id: Id,
+        issue: &mut Issuance,
+    ) -> Option<ComponentState> {
         let native = self.native()?;
         if !super::valid(h) || u32::from(id) >= PERSISTENT || !native.ready() {
             return None;
@@ -417,6 +448,10 @@ impl World<'_> {
         let ty = native.describe(id)?;
         let pool = native.pool()?;
         let salt = pool.salt(h)?;
+        if issue.0 == Some(salt.generation) {
+            return None;
+        }
+        issue.0 = None;
         if !salt.matches(h) {
             return Some(ComponentState::Expired);
         }
@@ -686,6 +721,57 @@ mod tests {
             w.component_state(entity + (1 << 32), normal),
             Some(ComponentState::Expired)
         );
+        // A command returns a recycled handle before the directory publishes it.
+        // Old components in the same slot must not be read or mistaken for loss.
+        let next = entity + (1 << 32);
+        let mut issue = Issuance::capture(w, next);
+        let mut withdrawn = issue;
+        let mut missing_component = issue;
+        let mut missing_location = issue;
+        let mut original = Issuance::capture(w, entity);
+        assert_eq!(issue.read(w, next, normal), None);
+        assert_eq!(issue.read(w, next, normal), None);
+        assert_eq!(
+            w.component_state(next, normal),
+            Some(ComponentState::Expired)
+        );
+        salts[3].generation = 20;
+        std::hint::black_box(&salts);
+        assert_eq!(
+            original.read(w, entity, normal),
+            Some(ComponentState::Expired)
+        );
+        assert_eq!(missing_location.read(w, next, normal), None);
+        let previous = entity;
+        entity = next;
+        std::hint::black_box(&entity);
+        storage.members[0] = 0;
+        std::hint::black_box(&storage);
+        assert_eq!(
+            missing_component.read(w, next, normal),
+            Some(ComponentState::Absent)
+        );
+        storage.members[0] = bitmap[0];
+        std::hint::black_box(&storage);
+        assert_eq!(
+            issue.read(w, next, normal),
+            Some(ComponentState::Present(expected))
+        );
+        salts[3].generation = 21;
+        std::hint::black_box(&salts);
+        assert_eq!(issue.read(w, next, normal), Some(ComponentState::Expired));
+        assert_eq!(
+            withdrawn.read(w, next, normal),
+            Some(ComponentState::Expired)
+        );
+        salts[3].generation = 19;
+        entity = previous;
+        std::hint::black_box((&salts, &entity));
+        // Even a temporarily incomplete directory confirmed the new salt.
+        // Seeing the original salt again cannot reopen the issuance window.
+        for mut checked in [issue, missing_component, missing_location, withdrawn] {
+            assert_eq!(checked.read(w, next, normal), Some(ComponentState::Expired));
+        }
         assert_eq!(w.component_state(entity, event), None);
         assert_eq!(w.component_state(NULL_HANDLE, normal), None);
         storage.members[0] = 0;

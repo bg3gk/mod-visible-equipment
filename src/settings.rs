@@ -275,14 +275,14 @@ impl Config {
         let Some(actor) = key(id).filter(|_| self.known(id)) else {
             return false;
         };
-        let rows = Arc::make_mut(&mut self.settings.personal);
+        let rows = &mut self.settings.personal;
         if pref == Preference::default() {
-            rows.remove(&actor);
+            Arc::make_mut(rows).remove(&actor);
         } else {
-            if rows.len() >= storage::PEOPLE && !rows.contains_key(&actor) {
+            if rows.len() >= storage::MAX_ACTORS && !rows.contains_key(&actor) {
                 return false;
             }
-            rows.insert(actor, pref);
+            Arc::make_mut(rows).insert(actor, pref);
         }
         self.save.changed();
         self.revision = self.revision.wrapping_add(1);

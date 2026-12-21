@@ -5,7 +5,8 @@ use gatekit_sdk::storage::{Error, Publication, Schema, Scope};
 use sha2::{Digest, Sha256};
 use std::io;
 type Rows = BTreeMap<u128, Preference>;
-pub(super) const PEOPLE: usize = 65536;
+const ROW_BYTES: usize = size_of::<u128>() + size_of::<u16>();
+pub(super) const MAX_ACTORS: usize = gatekit_sdk::STORAGE_SECTION_LIMIT / ROW_BYTES;
 fn bad() -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidData,
@@ -101,14 +102,14 @@ fn encode_profile(s: &Settings) -> [u8; 3] {
 }
 
 fn decode_rows(bytes: &[u8]) -> io::Result<Rows> {
-    let (chunks, tail) = bytes.as_chunks::<18>();
-    if !tail.is_empty() || chunks.len() > PEOPLE || chunks.is_empty() {
+    let (chunks, tail) = bytes.as_chunks::<ROW_BYTES>();
+    if !tail.is_empty() || chunks.len() > MAX_ACTORS || chunks.is_empty() {
         return Err(bad());
     }
     let mut rows = Rows::new();
     let mut prior = 0;
     for chunk in chunks {
-        let (id, bits) = chunk.split_at(16);
+        let (id, bits) = chunk.split_at(size_of::<u128>());
         let id = u128::from_be_bytes(id.try_into().unwrap());
         let pref = Preference::unpack(u16::from_le_bytes(bits.try_into().unwrap()))?;
         if id <= prior || pref == Preference::default() {
@@ -123,7 +124,7 @@ fn encode_rows(rows: &Rows) -> Option<Vec<u8>> {
     if rows.is_empty() {
         return None;
     }
-    let mut bytes = Vec::with_capacity(rows.len() * 18);
+    let mut bytes = Vec::with_capacity(rows.len() * ROW_BYTES);
     for (id, pref) in rows {
         bytes.extend(id.to_be_bytes());
         bytes.extend(pref.pack().to_le_bytes());
@@ -291,6 +292,50 @@ mod tests {
         }
         assert!(decode_profile(&[1, 0, 0]).is_err());
         assert!(encode_rows(&Rows::new()).is_none());
+    }
+    #[test]
+    fn full_save_preserves_staged_choices_and_allows_replacement_and_removal() {
+        const FIRST: &str = "00000000-0000-0000-0000-000000000001";
+        let mut c = Config::default();
+        c.world_enter(4, None);
+        c.apply_world();
+        c.save.loaded = true;
+        c.actors.names.insert(ACTOR.into(), "New actor".into());
+        let pref = Preference {
+            belt: Some(true),
+            ..Preference::default()
+        };
+        c.settings.personal = Arc::new((1..=MAX_ACTORS as u128).map(|id| (id, pref)).collect());
+        let full = encode_rows(&c.settings.personal).unwrap();
+        assert!(full.len() <= gatekit_sdk::STORAGE_SECTION_LIMIT);
+        assert_eq!(decode_rows(&full).unwrap(), *c.settings.personal);
+        let mut over = full;
+        over.extend(save(Mode::Visible));
+        assert!(over.len() > gatekit_sdk::STORAGE_SECTION_LIMIT);
+        assert!(decode_rows(&over).is_err());
+
+        let changed = Preference {
+            belt: Some(false),
+            ..pref
+        };
+        assert!(c.edit_actor(FIRST, changed));
+        c.save.staged = Some(15);
+        let accepted = c.settings.personal.clone();
+        let revision = c.revision;
+        assert!(!c.edit_actor(ACTOR, pref));
+        assert!(Arc::ptr_eq(&accepted, &c.settings.personal));
+        assert_eq!(c.revision, revision);
+        assert_eq!(c.settings.choice(FIRST), changed);
+        assert!(c.save.dirty);
+        c.after_save(4, 15);
+        assert!(c.save.published());
+
+        assert!(c.edit_actor(FIRST, Preference::default()));
+        assert!(c.edit_actor(ACTOR, pref));
+        assert_eq!(c.settings.personal.len(), MAX_ACTORS);
+        assert_eq!(c.settings.choice(ACTOR), pref);
+        assert_eq!(c.settings.choice(FIRST), Preference::default());
+        assert!(!c.save.published());
     }
     #[test]
     fn cancellation_stale_and_missing_publications_leave_edits_pending() {

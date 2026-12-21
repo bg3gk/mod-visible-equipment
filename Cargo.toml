@@ -9,7 +9,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [workspace.package]
-version = "1.0.0"
+version = "1.0.0-alpha.2"
 
 [workspace]
 members = ["tools", "fit", "placement"]

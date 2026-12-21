@@ -29,7 +29,7 @@ clearance.
 ## Building and exercising the guest
 
 Install the pinned Rust toolchain and the `wasm32-unknown-unknown` target.
-Use the [configured SDK or an explicit validator path](distribution.md#verification).
+Put the [GateKit CLI](distribution.md#verification) on PATH.
 With the locked dependencies available locally, run this from the
 Visible Equipment root. Choose a new output directory.
 

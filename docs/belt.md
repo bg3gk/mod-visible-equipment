@@ -28,7 +28,7 @@ existing record, include this contribution in `gatekit.toml`.
 
 ```toml
 [[content.operations]]
-ordinal = 1
+ordinal = 0
 record = { schema = "gwynerva/visible-equipment/belt", id = "278271f9-3fbc-4cf7-a5dc-b36527f521b2" }
 action = { action = "create", value = { show = false } }
 ```

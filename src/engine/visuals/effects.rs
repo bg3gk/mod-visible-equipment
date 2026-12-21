@@ -2,7 +2,11 @@
 //! The manager executes queued commands later. Suppress both views before
 //! returning the handle to it, including when its queue is busy.
 #![allow(unsafe_op_in_unsafe_fn)]
-use crate::engine::{belt::StartError, ecs::ComponentState, *};
+use crate::engine::{
+    belt::StartError,
+    ecs::{ComponentState, Issuance},
+    *,
+};
 use glam::{Quat, Vec3};
 use std::mem::offset_of;
 use std::mem::transmute;
@@ -148,6 +152,7 @@ pub(in crate::engine) struct EffectLease {
     scene: usize,
     prop: Handle,
     salt: Option<u32>,
+    issue: Issuance,
     observed: bool,
     bound: bool,
 }
@@ -237,8 +242,10 @@ impl EffectLease {
             play(sys, &mut out, &name, level, scene, &p, &q, size);
             name.release();
 
+            let id = Self::issued(w.ptr, &out)?;
             Ok(Self {
-                id: Self::issued(w.ptr, &out)?,
+                id,
+                issue: Issuance::capture(w, id),
                 world: w.ptr,
                 prop: owner,
                 scene,
@@ -249,12 +256,12 @@ impl EffectLease {
         }
     }
 
-    fn component(&self, w: World) -> Result<*mut Effect, EffectState> {
+    fn component(&mut self, w: World) -> Result<*mut Effect, EffectState> {
         let ty = w.ty("ls::EffectComponent");
         if self.world != w.ptr || w.size(ty) != size_of::<Effect>() {
             return Err(EffectState::Lost);
         }
-        let ptr = published(self.observed, w.component_state(self.id, ty))? as *mut Effect;
+        let ptr = published(self.observed, self.issue.read(w, self.id, ty))? as *mut Effect;
         let c = unsafe { ptr.as_ref() }.ok_or(EffectState::Lost)?;
         self.matches(c).then_some(ptr).ok_or(EffectState::Lost)
     }
@@ -375,10 +382,11 @@ impl EffectLease {
         if w.size(ty) != size_of::<Effect>() {
             return Release::Pending;
         }
+        let state = self.issue.read(w, self.id, ty);
         // The size check and ECS lookup establish a live Effect for this pass.
         unsafe {
             self.retire_step(
-                w.component_state(self.id, ty),
+                state,
                 submitted,
                 |lease, ptr| lease.alpha(w, ptr, [0.; 2]),
                 |id, salt| {
@@ -439,7 +447,8 @@ impl EffectLease {
         if self.world != w.ptr || w.size(ty) != size_of::<Effect>() {
             return sample;
         }
-        sample.publication = match w.component_state(self.id, ty) {
+        let mut issue = self.issue;
+        sample.publication = match issue.read(w, self.id, ty) {
             None => Publication::Unknown,
             Some(ComponentState::Absent) => Publication::Absent,
             Some(ComponentState::Expired) => Publication::Replaced,
@@ -503,6 +512,7 @@ mod tests {
             scene: 9,
             prop: 10,
             salt: Some(13),
+            issue: Issuance::default(),
             observed: true,
             bound: true,
         };

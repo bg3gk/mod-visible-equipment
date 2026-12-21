@@ -1,5 +1,5 @@
 [build]
-sdk = "0.1.0-alpha.1"
+sdk = "0.1.0-alpha.2"
 package = "visible-equipment"
 features = ["fx-trace", "no-graphics"]
 files = [
@@ -37,8 +37,10 @@ files = [
 
 [package]
 id = "gwynerva/visible-equipment"
+title = "Visible Equipment"
+description = "Choose which weapons and shields each party member shows and hang potions and scrolls from their belt."
 author = "Gwynerva"
-version = "1.0.0"
+version = "1.0.0-alpha.2"
 api = 2
 engine_provider = true
 builds = [27290467]

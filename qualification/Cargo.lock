@@ -367,7 +367,7 @@ checksum = "d9c4f5dac5e15c24eb999c26181a6ca40b39fe946cbe4c263c7209467bc83af2"
 
 [[package]]
 name = "gatekit-binary"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "iced-x86",
  "serde",
@@ -376,7 +376,7 @@ dependencies = [
 
 [[package]]
 name = "gatekit-game"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "bcdec_rs",
  "clap",
@@ -399,7 +399,6 @@ dependencies = [
  "time",
  "toml",
  "wasmi",
- "wasmparser",
  "windows",
  "windows-sys",
  "zip",
@@ -407,7 +406,7 @@ dependencies = [
 
 [[package]]
 name = "gatekit-i18n"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "fixed_decimal",
  "gatekit-sdk",
@@ -422,7 +421,7 @@ dependencies = [
 
 [[package]]
 name = "gatekit-manager"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "clap",
  "gatekit-binary",
@@ -440,7 +439,7 @@ dependencies = [
 
 [[package]]
 name = "gatekit-packages"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "ciborium",
  "ciborium-ll",
@@ -467,7 +466,7 @@ version = "2.0.0"
 
 [[package]]
 name = "gatekit-session"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "clap",
  "gatekit-binary",
@@ -1183,7 +1182,7 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 
 [[package]]
 name = "ve-qualification"
-version = "1.0.0"
+version = "1.0.0-alpha.2"
 dependencies = [
  "gatekit-game",
  "gatekit-i18n",
