@@ -30,7 +30,6 @@ files = [
     "Locales/uk.json",
     "Locales/zh-Hans.json",
     "Locales/zh-Hant.json",
-    "Notices.txt",
     "banner.webp",
     "icon.webp",
 ]

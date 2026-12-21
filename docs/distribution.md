@@ -1,6 +1,6 @@
 # GateKit package
 
-Run `gatekit setup` once, then `gatekit package` from the project root.
+See [additional dependencies and references](../THIRD_PARTY.md). Run `gatekit setup` once, then `gatekit package` from the project root.
 GateKit resolves SDK 0.1.0-alpha.2 pinned in [gatekit.toml](../gatekit.toml), checks
 the DLL exports and writes `dist/Gwynerva_VisibleEquipment-1.0.0-alpha.2.gkm`.
 For an offline SDK supply `--sdk-archive PATH --sha256 HASH` on the first
@@ -8,7 +8,7 @@ build. Cargo dependencies must already be cached for offline work.
 
 ## Contents
 
-GateKit compiles the [belt rules](../BeltRules/rules.toml) and their schema into `index.cbor` and generates `manifest.toml`. The GKM contains `Gwynerva_VisibleEquipment.dll`, [icon](../package/icon.webp) and [banner](../package/banner.webp), [LICENSE](../LICENSE), [third-party notices](../package/Notices.txt), [fifteen JSON catalogs](../package/Locales), factory defaults, nine scroll effects and their two registration files. GateKit supplies the SDK host, profile storage and the session-specific game view for `Effects/Public`. Do not copy the effects to the primary game installation. Place optional [rule packages](belt.md) beside the client in the same GateKit profile.
+GateKit compiles the [belt rules](../BeltRules/rules.toml) and their schema into `index.cbor` and generates `manifest.toml`. The GKM contains `Gwynerva_VisibleEquipment.dll`, [icon](../package/icon.webp) and [banner](../package/banner.webp), [LICENSE](../LICENSE), [fifteen JSON catalogs](../package/Locales), factory defaults, nine scroll effects and their two registration files. GateKit supplies the SDK host, profile storage and the session-specific game view for `Effects/Public`. Do not copy the effects to the primary game installation. Place optional [rule packages](belt.md) beside the client in the same GateKit profile.
 
 ## Verification
 
