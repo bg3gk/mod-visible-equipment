@@ -6,82 +6,52 @@ VE keeps the selection with the inventory owner so the character preview and cin
 
 ## Installing rules
 
-Use a separate data package for shared rules. The [sample manifest](../examples/belt/manifest.toml) declares a dependency on VE and maps `belt_rules` to the package's `BeltRules` directory. Give the package a unique ID. Install it in the same profile as VE and enable both packages.
-
-For personal rules, launch the profile with VE enabled once, then close
-the game. In GateKit Manager select **Mods → Visible Equipment → Open mod
-settings folder**. Save UTF-8 `.toml` files directly in `BeltRules/` there.
-Use regular files up to 1 MiB. Personal rules cannot be hard links.
-VE skips reparse points.
-
-At GateKit `READY`, VE loads enabled packages and then personal rules.
-Restart the game after editing a file.
+Install the [owner](../gatekit.toml) and a data package in the same profile.
+The [potion patch](../examples/belt/gatekit.toml) adds a Potion of Healing
+rule, suppresses the Revivify glow and removes one grenade classification.
+The [halo patch](../examples/halo/gatekit.toml) selects Evocation for the
+same scroll. Use the two patches together to compare the order and a
+player selection for the effect field. The scroll qualification fixture
+creates its own healing potion rule. Run it separately from the potion patch.
 
 ## Writing a rule
 
-Use the item's **root template UUID**. Look for `RootTemplate` in its stats entry or a parent inherited via `using`. A model UUID and the UUID of an individual item in a save identify different objects.
+The owner declares `gwynerva/visible-equipment/belt` and supplies the
+[default rules](../BeltRules/rules.toml). Each record ID is a lowercase
+root template UUID. The stat's `RootTemplate` can come from a parent via
+`using`. A local instance UUID identifies a particular object in one save.
 
-The [example.potions.toml](../examples/belt/BeltRules/example.potions.toml) add-on turns the Potion of Healing by 12° around its local Y axis, uses 95% of its automatic size and adds the Abjuration glow.
-
-```toml
-# A distributable rule set. Keep the same id and filename for updates.
-id = "example.potions"
-revision = 1
-
-# Potion of Healing
-[[rules]]
-template = "d47006e9-8a51-453d-b200-9e0d42e9bbab"
-rotation = [0, 12, 0]
-scale = 0.95
-effect = "Abjuration"
-```
-
-For more items, append another `[[rules]]` table per entry. This one disables the glow on the Scroll of Revivify.
+Copy the sample project, set a unique package ID, retain the dependency and
+schema digest, and edit the operations. Run `gatekit package` in the project.
+A data patch needs no DLL. For example, to exclude a type of bomb with no
+existing record, include this contribution in `gatekit.toml`.
 
 ```toml
-[[rules]]
-template = "c1c3e4fb-d68c-4e10-afdc-d4550238d50e"
-effect = "none"
-```
-
-A file for one item can omit the `[[rules]]` heading. For example, save the following as a separate personal file to hide one type of bomb.
-
-```toml
-template = "278271f9-3fbc-4cf7-a5dc-b36527f521b2"
-show = false
+[[content.operations]]
+ordinal = 0
+record = { schema = "gwynerva/visible-equipment/belt", id = "278271f9-3fbc-4cf7-a5dc-b36527f521b2" }
+action = { action = "create", value = { show = false } }
 ```
 
 ### Supported fields
 
 | Field | Meaning |
 |---|---|
-| `id` | Optional file-level package name. Defaults to the filename including its extension. VE trims whitespace and lowercases the name. The result must be nonempty, free of null characters and at most 128 UTF-8 bytes. |
-| `revision` | Integer from 0 to 4,294,967,295. Defaults to 0. A revision inside a rule replaces the file revision for that entry. |
-| `template` | Required nonzero UUID in 8-4-4-4-12 form. Hexadecimal letters are case-insensitive. |
-| `show` | `false` excludes the template. `true` bypasses the usual weight and type filters. `"auto"` restores normal eligibility. |
-| `rotation` | Three finite numbers for local X, Y and Z rotations in degrees, applied in XYZ order. `[0, 0, 0]` restores the automatic orientation. |
-| `scale` | Multiplier for the automatic size, from 0.05 to 10 inclusive. Use `1` to restore automatic sizing. |
-| `effect` | `"auto"` restores automatic selection. `"none"` suppresses the glow. You can also specify a built-in effect or the exact name of a registered resource. |
-
-Place file-level `id` and `revision` before the first `[[rules]]` heading. Within a table, only `revision` can override a file-level setting. In a single-item file, put `id`, `revision` and the item fields together at the top level.
+| `kind` | A classification such as `Book`, `Gem`, `Coin`, `Consumable`, `Potion`, `Grenade`, `Poison` or `Scroll`. |
+| `stat` | Apply the classification only when the stat name matches. Otherwise use automatic classification. |
+| `instance` | Require a matching instance UUID for this classification, including when visibility is forced. |
+| `show` | False excludes the template. True bypasses the usual weight and type filters. Delete the field for automatic eligibility. |
+| `rotation` | Three finite numbers in local XYZ order, in degrees. Reset to [0, 0, 0]. |
+| `scale` | Multiply the automatic size by a number from 0.05 to 10. Reset to 1. |
+| `effect` | Use `auto` for school-based selection or `none` to suppress the glow. |
 
 ### How rules combine
 
-[VE](../src/equipment/rules.rs) resolves each field independently for each
-root template. An omitted field leaves other rules in effect. An explicit
-reset competes like any other value. Rotation counts as one field.
-
-Personal rules win over add-ons. Within each group, prefer the highest
-revision, then the smallest normalized `id` and lowercase filename in
-lexicographic order. The first declaration wins an exact tie.
-
-With the potion add-on enabled, this personal file sets the size to 130%
-while keeping the 12° rotation and Abjuration glow.
-
-```toml
-template = "d47006e9-8a51-453d-b200-9e0d42e9bbab"
-scale = 1.3
-```
+GateKit resolves operations in content order. On an existing record,
+`set` targets a field path. Omission leaves other fields intact.
+`delete` with a path removes that field. Without a path it removes the
+record, so automatic selection applies. Use `create` to restore a deleted
+record. A matching player decision overrides the field order.
 
 ### Effect names
 
@@ -91,14 +61,11 @@ Custom resource names must contain 1–192 ASCII letters, digits, periods, hyphe
 
 ### Troubleshooting
 
-Invalid syntax, invalid file metadata or more than 4,096 entries reject
-the file. An unknown entry field, invalid UUID, bad type or out-of-range
-value rejects that entry. Valid siblings still apply.
-
-Search `client.log` in the [mod settings folder](#installing-rules) for
-`Belt rules`. Per file, VE details up to four invalid entries and eight
-overlapping fields, including their winners. The loaded count measures
-distinct root templates.
+Check the package dependency, the owner's schema digest and the selected
+operations. VE validates the entire resolved group before replacing it.
+An invalid selector or value leaves the previously accepted group active.
+Compare the resource generation in `client.log` with inventory and belt
+observations to confirm the change on a character.
 
 ### Checking the active belt
 
@@ -143,7 +110,7 @@ The [classifier](../src/equipment/rules.rs) normally accepts items of
 matching use type. `show = true` bypasses those filters without reserving
 a slot. Eligibility still requires valid identifiers and stats, a confirmed
 owner, an available item, a compatible body and a suitable scene. Wares,
-[story instance restrictions](../assets/profiles/story_items.csv) and
+[story instance restrictions](../BeltRules/rules.toml) and
 exclusions such as the empty Iron Flask still apply.
 
 The [inventory provider](../src/engine/inventory.rs) reads ancestry and

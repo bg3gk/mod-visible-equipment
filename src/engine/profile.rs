@@ -2,7 +2,7 @@
 use gatekit_sdk::{Event, WORLD_ENTER, WORLD_LEAVE};
 use std::{
     fs::{self, File},
-    io::{self, Read, Write},
+    io::{self, Read},
     os::windows::{
         ffi::OsStrExt,
         fs::{MetadataExt, OpenOptionsExt},
@@ -12,6 +12,14 @@ use std::{
 };
 use windows_sys::Win32::{Storage::FileSystem::*, System::SystemInformation::GetTickCount64};
 
+pub(crate) unsafe extern "C" fn resources(event: *const Event) {
+    if let Some(event) = unsafe { super::plugin::event(event) }
+        && event.kind == gatekit_sdk::RESOURCES_CHANGED
+        && event.generation != 0
+    {
+        let _ = std::panic::catch_unwind(|| crate::host::resources(Some(&event)));
+    }
+}
 pub(crate) unsafe extern "C" fn world(event: *const Event) {
     if crate::host::active()
         && let Some(event) = unsafe { super::plugin::event(event) }
@@ -21,6 +29,19 @@ pub(crate) unsafe extern "C" fn world(event: *const Event) {
 }
 fn observe(event: &Event) {
     let generation = event.generation;
+    #[cfg(feature = "fx-trace")]
+    if event.kind == gatekit_sdk::RESEARCH {
+        crate::settings::research(generation, event.value);
+        return;
+    }
+    if event.kind == gatekit_sdk::BEFORE_SAVE {
+        crate::settings::config().before_save(generation, event.value);
+        return;
+    }
+    if event.kind == gatekit_sdk::AFTER_SAVE {
+        crate::settings::config().after_save(generation, event.value);
+        return;
+    }
     if event.kind == WORLD_LEAVE {
         crate::settings::config().world_leave(generation);
         #[cfg(feature = "fx-trace")]
@@ -34,7 +55,9 @@ fn observe(event: &Event) {
         .and_then(|data| String::from_utf8(data).ok())
         .filter(|id| crate::settings::uuid(id));
     let verified = campaign.is_some();
-    if crate::settings::config().world_enter(generation, campaign) {
+    let mut config = crate::settings::config();
+    if config.world_enter(generation, campaign) {
+        config.load_save(event.value == 1);
         crate::log(format!(
             "Campaign enter generation={generation} role={} verified={verified}",
             event.value
@@ -165,11 +188,6 @@ impl Journal {
     }
 }
 
-pub(crate) struct Preferences {
-    home: PathBuf,
-    _lease: File,
-    _directory: File,
-}
 #[cfg(test)]
 pub(crate) fn blocking_reader(path: &Path) -> io::Result<File> {
     File::options()
@@ -177,33 +195,8 @@ pub(crate) fn blocking_reader(path: &Path) -> io::Result<File> {
         .share_mode(FILE_SHARE_READ)
         .open(path)
 }
-#[cfg(test)]
-pub(crate) fn exclusive_writer(path: &Path) -> io::Result<File> {
-    File::options()
-        .write(true)
-        .create_new(true)
-        .share_mode(0)
-        .open(path)
-}
 fn checked(file: &File) -> io::Result<()> {
     check_handle(file, Source::Personal)
-}
-fn remove_on_close(file: &File) -> io::Result<()> {
-    let info = FILE_DISPOSITION_INFO { DeleteFile: true };
-    // Mark only the validated object held by this handle. Opening an
-    // existing path with FILE_FLAG_DELETE_ON_CLOSE would precede validation.
-    if unsafe {
-        SetFileInformationByHandle(
-            file.as_raw_handle(),
-            FileDispositionInfo,
-            (&raw const info).cast(),
-            size_of_val(&info) as u32,
-        )
-    } == 0
-    {
-        return Err(io::Error::last_os_error());
-    }
-    Ok(())
 }
 fn check_handle(file: &File, source: Source) -> io::Result<()> {
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
@@ -262,108 +255,4 @@ pub(crate) fn text(path: &Path, source: Source) -> io::Result<String> {
         return Err(bad());
     }
     Ok(data)
-}
-
-impl Preferences {
-    pub fn open(home: &Path) -> io::Result<Self> {
-        let directory = pin(home)?;
-        // A power loss may leave an empty marker. The exclusive handle
-        // proves ownership even when a previous process created its name.
-        let lease = File::options()
-            .read(true)
-            .write(true)
-            .access_mode(FILE_GENERIC_READ | FILE_GENERIC_WRITE | DELETE)
-            .create(true)
-            .share_mode(0)
-            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
-            .open(home.join("preferences.lock"))?;
-        checked(&lease)?;
-        if lease.metadata()?.len() != 0 {
-            return Err(bad());
-        }
-        remove_on_close(&lease)?;
-        Ok(Self {
-            home: fs::canonicalize(home)?,
-            _lease: lease,
-            _directory: directory,
-        })
-    }
-    pub fn read(&self, limit: usize) -> io::Result<Option<Vec<u8>>> {
-        let file = match File::options()
-            .read(true)
-            .share_mode(FILE_SHARE_READ)
-            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
-            .open(self.home.join("preferences.bin"))
-        {
-            Ok(f) => f,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                return Ok(None);
-            }
-            Err(e) => return Err(e),
-        };
-        checked(&file)?;
-        if file.metadata()?.len() > limit as u64 {
-            return Err(bad());
-        }
-        let mut bytes = Vec::new();
-        file.take((limit + 1) as u64).read_to_end(&mut bytes)?;
-        if bytes.len() > limit {
-            return Err(bad());
-        }
-        Ok(Some(bytes))
-    }
-    pub fn commit(&self, bytes: &[u8], limit: usize) -> io::Result<()> {
-        if bytes.len() > limit {
-            return Err(bad());
-        }
-        let dest = self.home.join("preferences.bin");
-        match File::options()
-            .read(true)
-            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
-            .open(&dest)
-        {
-            Ok(file) => checked(&file)?,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e),
-        }
-        // A PID can recur after a crash. A stale partial write never
-        // becomes the current file and must not obstruct a fresh one.
-        let stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_err(io::Error::other)?
-            .as_nanos();
-        let tmp = self
-            .home
-            .join(format!("preferences.{}.{stamp}.tmp", std::process::id()));
-        let mut out = File::options()
-            .write(true)
-            .create_new(true)
-            .access_mode(FILE_GENERIC_WRITE | DELETE)
-            .share_mode(FILE_SHARE_DELETE)
-            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
-            .open(&tmp)?;
-        checked(&out)?;
-        let result = (|| {
-            out.write_all(bytes)?;
-            out.sync_all()?;
-            let wide = |p: &Path| p.as_os_str().encode_wide().chain([0]).collect::<Vec<_>>();
-            // The staging file and destination share a pinned directory.
-            // Both buffers are NUL-terminated for the synchronous move.
-            if unsafe {
-                MoveFileExW(
-                    wide(&tmp).as_ptr(),
-                    wide(&dest).as_ptr(),
-                    MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
-                )
-            } == 0
-            {
-                return Err(io::Error::last_os_error());
-            }
-            Ok(())
-        })();
-        if result.is_err() {
-            let _ = remove_on_close(&out);
-        }
-        result
-    }
 }

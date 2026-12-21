@@ -450,7 +450,7 @@ mod tests {
                 "inputs":{"sequence":i+1,"epoch":1,"failures":[],"compatibility":[],
                     "baseline":{"revision":generation,"value":{"Flag":false}},
                     "contributions":{
-                        (VE):{"generation":1,"revision":{"version":"1.0.0","sha256":"a".repeat(64)},"proposal":{"Replace":{"Flag":true}}},
+                        (VE):{"generation":1,"revision":{"version":env!("CARGO_PKG_VERSION"),"sha256":"a".repeat(64)},"proposal":{"Replace":{"Flag":true}}},
                         (BOW):{"generation":2,"revision":{"version":"1.0.0","sha256":"b".repeat(64)},"proposal":{"Replace":{"Flag":false}}}
                     },
                     "target":{"item":12,"provider":{"package":VE,"generation":1},"provider_revision":i+1,"camera":0,

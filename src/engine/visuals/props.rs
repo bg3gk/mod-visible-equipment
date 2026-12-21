@@ -3,7 +3,7 @@
 #![allow(unsafe_op_in_unsafe_fn)]
 use crate::engine::{
     belt::{Registration, StartError},
-    ecs::ComponentState,
+    ecs::{ComponentState, Issuance},
     memory::try_field,
     *,
 };
@@ -29,6 +29,7 @@ struct Instance {
     scene: usize,
     attached: bool,
     observed: bool,
+    issue: Issuance,
     owner: Owner,
 }
 impl Instance {
@@ -328,6 +329,7 @@ fn spawn(w: World, name: Name, scene: usize, owner: Owner) -> Result<Handle, Sta
             alloc.release(memory);
             return Err(StartError::Unconfirmed);
         }
+        let issue = Issuance::capture(w, h);
         registry().insert(
             h,
             Instance {
@@ -340,6 +342,7 @@ fn spawn(w: World, name: Name, scene: usize, owner: Owner) -> Result<Handle, Sta
                 scene,
                 attached: false,
                 observed: false,
+                issue,
                 owner,
             },
         );
@@ -372,11 +375,15 @@ fn spawn(w: World, name: Name, scene: usize, owner: Owner) -> Result<Handle, Sta
     }
 }
 fn present(w: World, h: Handle, owner: Owner) -> Option<bool> {
-    let actual = w.component_state(h, w.ty("ecl::TLPreviewDummy"));
+    let ty = w.ty("ecl::TLPreviewDummy");
     let mut owned = registry();
     let Some(instance) = owned.get_mut(&h) else {
         return Some(false);
     };
+    if instance.world != w.ptr || instance.owner != owner {
+        return Some(false);
+    }
+    let actual = instance.issue.read(w, h, ty);
     instance.presence(w.ptr, owner, actual)
 }
 
@@ -533,8 +540,14 @@ pub(in crate::engine) fn retire_belt(
     retire(w, h, Owner::Belt(registration), submitted)
 }
 fn retire(w: World, h: Handle, owner: Owner, submitted: bool) -> Release {
-    let actual = w.component_state(h, w.ty("ecl::TLPreviewDummy"));
-    let status = release_plan(&mut registry(), w.ptr, h, owner, submitted, actual);
+    let ty = w.ty("ecl::TLPreviewDummy");
+    let mut owned = registry();
+    let actual = owned
+        .get_mut(&h)
+        .filter(|i| i.world == w.ptr && i.owner == owner)
+        .and_then(|i| i.issue.read(w, h, ty));
+    let status = release_plan(&mut owned, w.ptr, h, owner, submitted, actual);
+    drop(owned);
     // Destruction can reenter the client. Drop the registry lock first.
     if status == Release::Submitted {
         destroy_dummy(w, h);
@@ -739,6 +752,7 @@ mod tests {
                 scene: 5,
                 attached: false,
                 observed: false,
+                issue: Issuance::default(),
                 owner,
             };
             for _ in 0..1800 {
@@ -782,6 +796,7 @@ mod tests {
                 scene: 4,
                 attached: true,
                 observed: false,
+                issue: Issuance::default(),
                 owner,
             };
             assert!(owned.insert(5, instance).is_none());
@@ -821,6 +836,7 @@ mod tests {
             scene: 4,
             attached: true,
             observed: true,
+            issue: Issuance::default(),
             owner: Owner::Private(2),
         };
         assert!(!instance.same(Instance {
@@ -871,6 +887,7 @@ mod tests {
             scene: 5,
             attached: false,
             observed: false,
+            issue: Issuance::default(),
             owner: Owner::Belt(registration),
         };
         let mut owned = HashMap::from([(1, dummy)]);

@@ -1,12 +1,13 @@
 use std::{fs, path::Path};
 
 #[test]
-fn player_manifest_matches_the_workspace_and_assets() {
+fn project_matches_the_workspace_and_assets() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let manifest = fs::read_to_string(root.join("package/manifest.toml"))
+    let manifest = fs::read_to_string(root.join("gatekit.toml"))
         .unwrap()
         .parse::<toml::Table>()
         .unwrap();
+    let manifest = &manifest["package"];
     for (field, expected) in [
         ("id", "gwynerva/visible-equipment"),
         ("author", "Gwynerva"),
@@ -17,7 +18,6 @@ fn player_manifest_matches_the_workspace_and_assets() {
     }
     for (field, folder) in [
         ("effects", "Effects"),
-        ("belt_rules", "BeltRules"),
         ("defaults", "Defaults"),
         ("locales", "Locales"),
     ] {

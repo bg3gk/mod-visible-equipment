@@ -29,7 +29,7 @@ clearance.
 ## Building and exercising the guest
 
 Install the pinned Rust toolchain and the `wasm32-unknown-unknown` target.
-Use the [configured SDK or an explicit validator path](distribution.md#verification).
+Put the [GateKit CLI](distribution.md#verification) on PATH.
 With the locked dependencies available locally, run this from the
 Visible Equipment root. Choose a new output directory.
 
@@ -38,7 +38,7 @@ cargo run --locked --offline -p ve-tools --example placement -- weapon
 ~~~
 
 Enable `weapon/Example_WeaponPosition` alongside VE. The
-[builder](../tools/examples/placement.rs) uses the [manifest](../examples/weapon-position/package/manifest.toml)
+[builder](../tools/examples/placement.rs) uses the [manifest](../examples/weapon-position/gatekit.toml)
 to name the Wasm entry and prints the required operation and digest.
 The guest runs without WASI.
 
@@ -156,7 +156,7 @@ the published layout and socket readback separately.
 
 The `--checks` command also prepares `probes/neutral/Example_ShieldProbe`
 and `probes/offset/Example_ShieldProbe`. Both use the same
-[probe manifest](../examples/weapon-position/fixtures/shield/manifest.toml)
+[probe manifest](../examples/weapon-position/fixtures/shield/gatekit.toml)
 for the separate developer package `example/shield-probe`.
 The [control](../examples/weapon-position/fixtures/shield-neutral.rs)
 skips every placement. The [offset](../examples/weapon-position/fixtures/shield-offset.rs)

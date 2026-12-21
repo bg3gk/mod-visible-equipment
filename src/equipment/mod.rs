@@ -11,7 +11,7 @@ use ve_fit::motion;
 pub(crate) mod previews;
 mod profiles;
 mod rules;
-pub(crate) use rules::reload_rules;
+pub(crate) use rules::{BELT_SCHEMA, resolved};
 mod unarmed;
 use crate::{
     engine::{Handle, Transform, World, actor, props, valid, weapons},

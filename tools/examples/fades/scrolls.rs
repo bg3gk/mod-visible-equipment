@@ -689,7 +689,8 @@ mod tests {
             "generations":2,"gameplay_samples":2,"reload_observed":true,"initial_items":17,
             "scrolls":{"ready":false,"restored":true,"world":2,"selector":selector,"added":added}});
         let mut log = format!(
-            "0 Journal run=42-1797573885177216400 segment=1\n1 Visible Equipment 1.0.0 / DX11 / {sha} / pid=42\n"
+            "0 Journal run=42-1797573885177216400 segment=1\n1 Visible Equipment {} / DX11 / {sha} / pid=42\n",
+            env!("CARGO_PKG_VERSION")
         );
         let mut tick = 1;
         for world in [1, 3] {

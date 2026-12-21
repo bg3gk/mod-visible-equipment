@@ -9,7 +9,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [workspace.package]
-version = "1.0.0"
+version = "1.0.0-alpha.2"
 
 [workspace]
 members = ["tools", "fit", "placement"]
@@ -43,8 +43,9 @@ windows-sys = { version = "0.61", features = [
  "Win32_Storage_FileSystem"
 ] }
 
-[dev-dependencies]
 serde_json = "=1.0.154"
+
+[dev-dependencies]
 gatekit-i18n.workspace = true
 
 [profile.release]

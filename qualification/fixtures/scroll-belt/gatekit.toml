@@ -1,0 +1,26 @@
+[package]
+id = "example/scroll-belt"
+title = "Scroll belt study"
+author = "Visible Equipment contributors"
+version = "1.0.0"
+description = "Exclude two starter consumables during a scroll study."
+api = 2
+side = "client"
+
+[package.dependencies]
+"gwynerva/visible-equipment" = "=1.0.0-alpha.2"
+
+[content.requires]
+"gwynerva/visible-equipment/belt" = "bbaca01f628378667dffe441795f1ada51d54cc143078976b6b30586f440db16"
+
+# Hide this consumable.
+[[content.operations]]
+ordinal = 0
+record = { schema = "gwynerva/visible-equipment/belt", id = "d47006e9-8a51-453d-b200-9e0d42e9bbab" }
+action = { action = "create", value = { show = false } }
+
+# Hide this consumable.
+[[content.operations]]
+ordinal = 1
+record = { schema = "gwynerva/visible-equipment/belt", id = "e2968a2e-bc83-4d50-99ef-39ce78d2d630" }
+action = { action = "create", value = { show = false } }

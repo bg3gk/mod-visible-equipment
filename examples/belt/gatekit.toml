@@ -1,0 +1,33 @@
+[package]
+id = "example/potions"
+title = "Potion and scroll belt rules"
+author = "Visible Equipment contributors"
+version = "1.0.0"
+description = "Adjust healing potions, suppress the Revivify glow and remove one grenade classification."
+api = 2
+side = "client"
+
+[package.dependencies]
+"gwynerva/visible-equipment" = "=1.0.0-alpha.2"
+
+[content.requires]
+"gwynerva/visible-equipment/belt" = "bbaca01f628378667dffe441795f1ada51d54cc143078976b6b30586f440db16"
+
+# Add a rule for the Potion of Healing.
+[[content.operations]]
+ordinal = 0
+record = { schema = "gwynerva/visible-equipment/belt", id = "d47006e9-8a51-453d-b200-9e0d42e9bbab" }
+action = { action = "create", value = { rotation = [0, 12, 0], scale = 0.95, effect = "Abjuration" } }
+
+# Disable the Revivify glow.
+[[content.operations]]
+ordinal = 1
+record = { schema = "gwynerva/visible-equipment/belt", id = "c1c3e4fb-d68c-4e10-afdc-d4550238d50e" }
+path = ["effect"]
+action = { action = "set", value = "none" }
+
+# Return this grenade to automatic classification.
+[[content.operations]]
+ordinal = 2
+record = { schema = "gwynerva/visible-equipment/belt", id = "11f7c9b6-6210-44f2-ae59-2f61f6ad7563" }
+action = { action = "delete" }

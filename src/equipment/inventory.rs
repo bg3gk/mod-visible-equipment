@@ -148,7 +148,7 @@ impl Owner {
                     usage: entry.usage,
                     stat: &entry.stat,
                 }
-                .classify(rule.show)
+                .classify(&rule)
             } else {
                 None
             };
@@ -308,7 +308,7 @@ impl Owner {
             } else {
                 (0, 0)
             };
-            let effect = effect(&row.id, kind, &row.rule, school);
+            let effect = effect(&row.rule, school);
             selected.push(Selection {
                 source: row.handle,
                 instance: row.instance.clone(),
@@ -549,12 +549,7 @@ impl Bags {
         &o.selected
     }
 }
-pub(super) fn effect(root: &str, kind: Kind, rule: &Rule, school: usize) -> String {
-    let key = if kind == Kind::Scroll && root == "c1c3e4fb-d68c-4e10-afdc-d4550238d50e" {
-        9
-    } else {
-        school
-    };
+fn effect(rule: &Rule, key: usize) -> String {
     match rule.effect.as_deref() {
         Some("" | "none") => String::new(),
         None | Some("auto") => EFFECTS.get(key).copied().unwrap_or_default().to_owned(),
@@ -931,7 +926,7 @@ mod tests {
         }
         scroll.id = "c1c3e4fb-d68c-4e10-afdc-d4550238d50e".into();
         for (input, expected) in [
-            (None, EFFECTS[9]),
+            (Some("Revivify"), EFFECTS[9]),
             (Some("none"), ""),
             (Some("Evocation"), EFFECTS[5]),
             (Some("MYMOD_Emitter"), "MYMOD_Emitter"),

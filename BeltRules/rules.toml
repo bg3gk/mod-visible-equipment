@@ -1,0 +1,99 @@
+[[operations]]
+ordinal = 0
+record = { schema = "gwynerva/visible-equipment/belt", id = "11f7c9b6-6210-44f2-ae59-2f61f6ad7563" }
+action = { action = "create", value = { kind = "Grenade" } }
+
+[[operations]]
+ordinal = 1
+record = { schema = "gwynerva/visible-equipment/belt", id = "215dc202-2b77-4825-b6d1-c72954f6394a" }
+action = { action = "create", value = { kind = "Book", instance = "73ea8888-ed82-4ca5-b9f9-0c9119873507" } }
+
+[[operations]]
+ordinal = 2
+record = { schema = "gwynerva/visible-equipment/belt", id = "3304746a-8315-4644-8c1c-841ad23a29c1" }
+action = { action = "create", value = { kind = "Book", instance = "0bf067e2-6b9e-4a5e-9c04-e732db3fcc02", stat = "LOW_SorcerousSundries_RareTome" } }
+
+[[operations]]
+ordinal = 3
+record = { schema = "gwynerva/visible-equipment/belt", id = "486a1a14-2d67-4b9c-a2dc-7858c2a6a473" }
+action = { action = "create", value = { kind = "Book", instance = "0addb171-6e14-4b4c-8d97-c9af9ba1dcb8" } }
+
+[[operations]]
+ordinal = 4
+record = { schema = "gwynerva/visible-equipment/belt", id = "48c679c1-b713-4d2f-9bba-1c43ed654404" }
+action = { action = "create", value = { kind = "Consumable" } }
+
+[[operations]]
+ordinal = 5
+record = { schema = "gwynerva/visible-equipment/belt", id = "7b290606-909c-437b-991a-f2e125d271bb" }
+action = { action = "create", value = { kind = "Book", instance = "5dc89036-5313-45ef-816c-38bbd0a46ce9" } }
+
+[[operations]]
+ordinal = 6
+record = { schema = "gwynerva/visible-equipment/belt", id = "7e3afbf6-4e1a-444e-826d-f8e0e0a8308f" }
+action = { action = "create", value = { kind = "Consumable" } }
+
+[[operations]]
+ordinal = 7
+record = { schema = "gwynerva/visible-equipment/belt", id = "8c68e68d-96d4-45d6-804c-5f31ac948ff3" }
+action = { action = "create", value = { kind = "Coin" } }
+
+[[operations]]
+ordinal = 8
+record = { schema = "gwynerva/visible-equipment/belt", id = "8f6b0c08-d1b1-4ae7-ade2-da3c679ce323" }
+action = { action = "create", value = { kind = "Consumable" } }
+
+[[operations]]
+ordinal = 9
+record = { schema = "gwynerva/visible-equipment/belt", id = "9220d896-4ff3-430f-9523-00d2a4dfbc17" }
+action = { action = "create", value = { kind = "Grenade" } }
+
+[[operations]]
+ordinal = 10
+record = { schema = "gwynerva/visible-equipment/belt", id = "93f8c64b-2d55-4784-aca5-077f75a7ee4d" }
+action = { action = "create", value = { kind = "Grenade" } }
+
+[[operations]]
+ordinal = 11
+record = { schema = "gwynerva/visible-equipment/belt", id = "9abbab89-d29f-47c0-9ffe-f12018dd83d9" }
+action = { action = "create", value = { kind = "Consumable" } }
+
+[[operations]]
+ordinal = 12
+record = { schema = "gwynerva/visible-equipment/belt", id = "ac9e04d9-c43c-45f2-9922-a17675ef98b5" }
+action = { action = "create", value = { kind = "Poison" } }
+
+[[operations]]
+ordinal = 13
+record = { schema = "gwynerva/visible-equipment/belt", id = "c2ddbd05-71dd-4bc9-8934-1297c8e32cf6" }
+action = { action = "create", value = { kind = "Book", instance = "6a87c342-a1e1-4854-8f44-96eab8813fe7" } }
+
+[[operations]]
+ordinal = 14
+record = { schema = "gwynerva/visible-equipment/belt", id = "d16922ba-a36b-4015-8072-27610821fb53" }
+action = { action = "create", value = { kind = "Consumable" } }
+
+[[operations]]
+ordinal = 15
+record = { schema = "gwynerva/visible-equipment/belt", id = "de2c9582-fab5-4d5e-9a81-44d67af6a681" }
+action = { action = "create", value = { kind = "Consumable" } }
+
+[[operations]]
+ordinal = 16
+record = { schema = "gwynerva/visible-equipment/belt", id = "eec5de82-c988-40e6-8f10-474d5675c550" }
+action = { action = "create", value = { kind = "Consumable" } }
+
+[[operations]]
+ordinal = 17
+record = { schema = "gwynerva/visible-equipment/belt", id = "f3b79dc6-aa5e-46a9-828e-6f6ce0021c48" }
+action = { action = "create", value = { kind = "Gem" } }
+
+[[operations]]
+ordinal = 18
+record = { schema = "gwynerva/visible-equipment/belt", id = "feecea9b-c091-46fd-9795-738e9c0e3019" }
+action = { action = "create", value = { kind = "Book", instance = "73ea8888-ed82-4ca5-b9f9-0c9119873507" } }
+
+[[operations]]
+ordinal = 19
+record = { schema = "gwynerva/visible-equipment/belt", id = "c1c3e4fb-d68c-4e10-afdc-d4550238d50e" }
+action = { action = "create", value = { effect = "Revivify" } }

@@ -1,0 +1,21 @@
+[package]
+id = "example/halo"
+title = "Revivify glow"
+author = "Visible Equipment contributors"
+version = "1.0.0"
+description = "Use the Evocation glow on Revivify scrolls."
+api = 2
+side = "client"
+
+[package.dependencies]
+"gwynerva/visible-equipment" = "=1.0.0-alpha.2"
+
+[content.requires]
+"gwynerva/visible-equipment/belt" = "bbaca01f628378667dffe441795f1ada51d54cc143078976b6b30586f440db16"
+
+# Compete with the potion patch on this field only.
+[[content.operations]]
+ordinal = 0
+record = { schema = "gwynerva/visible-equipment/belt", id = "c1c3e4fb-d68c-4e10-afdc-d4550238d50e" }
+path = ["effect"]
+action = { action = "set", value = "Evocation" }

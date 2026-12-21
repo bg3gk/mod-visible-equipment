@@ -2,7 +2,7 @@
 
 [package]
 name = "ve-qualification"
-version = "1.0.0"
+version = "1.0.0-alpha.2"
 edition = "2024"
 rust-version = "1.100"
 publish = false

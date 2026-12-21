@@ -175,23 +175,30 @@ The [mask provider](../src/engine/ui/masks.rs) tracks submission, publication, c
 
 The [timeline provider](../src/engine/ui/timeline.rs) distinguishes direct actors from copies and tracks a role independently of the current camera. For direct actors it rechecks the component type identity, target role and redirection flag even inside a shot. A change refreshes the [speech and motion classification](../src/speech.rs). The provider resolves controlled roles against the current cast before using that result. At a cut the [preview rules](../src/equipment/previews.rs) can retain the current displayed role. A new or replaced role with weapons enabled must be visible after the cut before dressing. Direct actors follow rig visibility during ambient motion even outside playback. Only verified speech can set the dialogue flag.
 
-### Profile storage
+### Profile and Save storage
 
-[Settings](../src/settings.rs) binds to GateKit's package profile root. The [profile provider](../src/engine/profile.rs) reads `CAMPAIGN` during `WORLD_ENTER`. GateKit publishes the verified identity before dispatching the event. A guest also requires `CAN_GUEST`. Missing or invalid UUIDs permit temporary personal choices only. The `fx-trace` build compares the client observation against the Host value in `Campaign sample` records. Only GateKit authorizes persistent character edits.
+[Settings](../src/settings.rs) reads factory defaults from the package and
+loads the owner's Profile record at activation. A Profile write returns a
+ticket. Only a published ticket confirms persistence. Failed or unreadable
+records stay protected against replacement.
 
-Host generations order enter and leave events independently of the equipment thread. Each accepted transition invalidates the active roster and pending UI input immediately. The next equipment pass consumes a copied campaign identity. Each roster publication checks the local epoch as well as the campaign, including reloads of the same save. The profile stays fixed for the Host session. Rendering reads a shared immutable map for the active campaign. Only explicit choices are stored. A slot uses three bits and the belt uses two, leaving two reserved bits. Zero means inherit.
+The [Host event adapter](../src/engine/profile.rs) reads Save at
+`WORLD_ENTER` for the authoritative world generation. The campaign UUID
+is available for diagnostic comparisons only. VE never accesses Campaign
+storage. Roster edits check their local epoch, including reloads in the
+same campaign. Rendering reads an immutable map of actor UUIDs to explicit
+choices. `BEFORE_SAVE` stages edits for that world. Only the matching
+`AFTER_SAVE` transaction can confirm them. A late notification cannot
+confirm a subsequent edit.
 
-[Storage](../src/settings/storage.rs) writes an eight-byte format marker with version, one motion byte, two profile mode bytes, a four-byte campaign count and a final CRC-32. UUIDs use the 16 bytes in displayed order. Counts, modes and checksum are little endian. Each campaign adds its UUID and a four-byte count. Each actor adds its UUID and two choice bytes. The 4,096 campaign and 65,536 actor limits allow 1,261,568 bytes of records plus 19 bytes of overhead. Reject files above 2 MiB before allocation.
-
-Campaigns and their rows are ordered oldest first. Opening a campaign, encountering a configured actor and editing a row update recency. Evict an old campaign at the campaign bound, or the oldest eligible row in the least recently used campaign at the actor bound. Protect the active party and current editor. Corrupt files stay untouched.
-
-If every candidate is protected, a new actor's choice stays in the
-active world. Saving another row cannot promote it to persistent
-storage. A later explicit edit for that actor can acquire an eligible
-row. Failed file commits remain visible across world changes and
-suppress recency-only writes until an explicit edit succeeds.
-
-The exclusive writer holds the package directory open and checks the marker handle before marking it for deletion on close. This allows a restart with a stale empty marker while preserving unrelated or linked files. Each write gets a fresh staging name, even for a recycled PID. VE flushes the staging file and requests a write-through move in the same directory. A failed move leaves the prior committed version intact. [Profile tests](../src/settings/tests.rs) exercise interrupted writes, concurrent access and profile isolation.
+[Storage](../src/settings/storage.rs) declares two internal records and
+derives their schema digests from the encoding descriptors. Profile stores
+one motion byte and two choice bytes. Each Save row stores the 16 UUID bytes
+in display order followed by two choice bytes. Rows sort by UUID. Choices
+occupy a little-endian word with three bits per weapon slot, two for the
+belt and two reserved bits. Zero means inherit. A record with no overrides
+is deleted. At 65,536 actors, additional entries are refused to protect
+existing settings.
 
 The [Installed tab entry](../src/engine/ui/noesis/installed.rs) uses the same UI callback as the inventory controls. It identifies the last realized package and uses the scrollable region below it, releasing its placement when the row is recycled. An empty list has a separate placement. VE keeps its selection separate from the package view model. It leaves shared XAML files, module registration and package numbering intact. Effects and registrations live in the session view.
 

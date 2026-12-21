@@ -1,9 +1,8 @@
 [build]
-sdk = "0.1.0-alpha.1"
+sdk = "0.1.0-alpha.2"
 package = "visible-equipment"
 features = ["fx-trace", "no-graphics"]
 files = [
-    "BeltRules/README.md",
     "Defaults/settings.toml",
     "Effects/Public/Gwynerva_VisibleEquipment/Assets/Effects/VE_ScrollHalo_Abjuration.lsfx",
     "Effects/Public/Gwynerva_VisibleEquipment/Assets/Effects/VE_ScrollHalo_Conjuration.lsfx",
@@ -31,8 +30,41 @@ files = [
     "Locales/uk.json",
     "Locales/zh-Hans.json",
     "Locales/zh-Hant.json",
-    "Notices.txt",
     "banner.webp",
     "icon.webp",
-    "manifest.toml",
+]
+
+[package]
+id = "gwynerva/visible-equipment"
+title = "Visible Equipment"
+description = "Choose which weapons and shields each party member shows and hang potions and scrolls from their belt."
+author = "Gwynerva"
+version = "1.0.0-alpha.2"
+api = 2
+engine_provider = true
+builds = [27290467]
+side = "client"
+entry = "Gwynerva_VisibleEquipment.dll"
+icon = "icon.webp"
+banner = "banner.webp"
+
+[package.resources]
+locales = "Locales"
+effects = "Effects"
+defaults = "Defaults"
+
+[content]
+sources = ["BeltRules/rules.toml"]
+
+[[content.schemas]]
+id = "gwynerva/visible-equipment/belt"
+directory = "BeltRules"
+fields = [
+    { path = ["kind"], kind = "text" },
+    { path = ["instance"], kind = "text" },
+    { path = ["stat"], kind = "text" },
+    { path = ["show"], kind = "boolean" },
+    { path = ["rotation"], kind = "number", list = true, unit = "degrees", reset = [0, 0, 0] },
+    { path = ["scale"], kind = "number", min = 0.05, max = 10.0, reset = 1.0 },
+    { path = ["effect"], kind = "text", reset = "auto" },
 ]
