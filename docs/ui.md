@@ -30,26 +30,22 @@ The general page controls the profile belt, four weapon defaults and sway. The a
 
 ## Storage
 
-Use the [mod settings folder](belt.md#installing-rules) for the selected profile. The client writes `preferences.bin` and keeps two log files of at most 1 MiB each. When the profile opens, a nonempty `client.log` becomes `previous.log`, preserving even an interrupted final record. During a longer session VE rotates the file between records and continues in `client.log`. Compare the run ID and segment number on the first line of each file. Replacing the mod folder leaves these files in place.
+GateKit stores the belt, motion and four general weapon defaults in the
+selected **Profile**. Factory values come from the installed package.
+Character overrides use **Save** and follow the exact LSV revision.
+Loading an earlier save restores its choices. Copying only the LSV to
+another profile preserves explicit choices. Inherited slots follow the
+destination profile's defaults.
 
-To read a running log, allow other applications to read, write and rename it. If a reader temporarily blocks access, VE holds up to 32 KiB of complete timestamped messages in memory and writes them on the next event, including shutdown. A continuing blockage can lose records. Look for `Journal dropped` or `Journal oversized` and verify the last recorded event before using the trace. A normal close records `Journal closed` when the file is writable.
+An edit remains temporary until Host confirms publication. Save after
+editing a character. Guest edits remain temporary when Host cannot
+establish authority. An unreadable or incompatible record prevents VE
+from writing that scope. Resetting characters clears only the active
+world's overrides. Other saved branches remain independent.
 
-After an interrupted session, restart with the same profile. VE can reclaim an empty `preferences.lock` only when it has exclusive access to a regular file with one link. A live writer, a nonempty marker or an invalid preferences file keeps settings temporary. Do not remove a lock held by a running game. VE loads the last committed `preferences.bin`, checks its checksum and ignores unfinished staging files.
-
-Personal choices use the campaign and character UUIDs. Party membership, Origin status and the player controlling the character do not participate in lookup. Loading an earlier save in the same campaign retains the latest settings. VE keeps these choices on this computer and leaves the game saves unchanged.
-
-GateKit must confirm the campaign before VE can store personal choices. A new campaign without a verified load or a guest session without a verified identity uses temporary character settings. General settings can still be saved in the profile. A damaged preference file, write failure or unavailable storage can leave all changes temporary.
-
-The temporary indicator follows the page you are editing. A character
-can have a temporary choice while the profile defaults remain saved.
-Resetting an unidentified campaign discards only the temporary character
-choices. **Reset all characters in all campaigns** leaves the general
-settings intact. Two overlapping clicks cancel a pending reset.
-
-If a write fails, VE keeps the previous file. A world change cannot
-confirm or repeat the rejected write. Another explicit settings edit
-can commit the current preferences together. Closing the profile without
-a successful write loses uncommitted changes.
+The package profile directory contains diagnostic logs. VE rotates
+`client.log` into `previous.log` between records, with a 1 MiB limit per
+file. Use the run ID and segment number to follow a session.
 
 ## Implementation
 
@@ -64,16 +60,6 @@ With `fx-trace`, the first 48 `Slot input` records per local controller player a
 The UI callback consumes keyboard input for the visible settings page. It combines arrow presses before one Enter and skips empty rows. Another key after Enter in the same update, competing keyboard and gamepad actions or a concurrent click cancel the selection and any pending reset. A second reset press requires the confirmation page to have been published. A closed menu, a different owner or a load discards outstanding input.
 
 With `fx-trace`, the first 96 `Settings state` changes report the cursor, scope, revision, character UUID when selected, raw character choices, effective modes, belt, motion and persistence. Slots use melee main, melee off, ranged main and ranged off order. A profile or roster page has no personal target. Check `open=true`, `status_match=true` and `rows_match=true` for Noesis readback after the change. This verifies the control values. Check a captured frame for rendering and a saved copy for durability.
-
-### Check an offline preference sample
-
-Copy the selected profile's committed `preferences.bin` to a test directory. Set `VE_PREFERENCES_SAMPLE` to the absolute path of that copy and `VE_ACTOR` to the character UUID. Set `VE_EXPECT_RANGED` to the desired raw main ranged choice and `VE_EXPECT_EFFECTIVE` to its resolved mode. Both take `Visible`, `ActiveSet`, `CinematicsHidden` or `Hidden`. The raw choice also allows `Default` for inheritance. For an explicit choice matching a visible profile default, use `Visible` for both. After resetting that character, expect `Default` and `Visible` respectively.
-
-```text
-cargo test --locked --offline --lib saved_ranged_choice -- --ignored --nocapture
-```
-
-Supply a separately verified campaign UUID in `VE_CAMPAIGN` to test a specific campaign. The test checks the file checksum, full decode and byte-for-byte re-encoding before resolving the selected character's settings. Without a supplied UUID, `scope=sole` checks the only campaign in the sample and `scope=empty` checks inheritance without any stored characters. Neither result establishes the campaign identity. Multiple campaigns require the explicit UUID.
 
 ## Translations
 

@@ -6,3 +6,5 @@
 *.log
 /.idea
 /.vs
+/examples/*/dist/
+/qualification/fixtures/*/dist/

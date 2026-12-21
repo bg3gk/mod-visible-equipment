@@ -1,20 +1,15 @@
-//! Belt policy is evaluated on root template UUIDs. A package never mutates
-//! another package's files or the underlying item.
-use crate::{
-    engine::profile::{self, Source},
-    settings::uuid,
-};
+//! Resolve each root template once per accepted Host resource generation.
+use crate::settings::uuid;
 use glam::{EulerRot, Quat};
 use serde::Deserialize;
 use std::{
-    cmp::Reverse,
     collections::HashMap,
-    fs,
-    path::{Path, PathBuf},
     sync::{Arc, LazyLock, RwLock},
 };
 
-#[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) const BELT_SCHEMA: &str = "gwynerva/visible-equipment/belt";
+
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub(super) enum Kind {
     #[default]
     Consumable,
@@ -28,130 +23,43 @@ pub(super) enum Kind {
 }
 
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum Visibility {
-    Auto,
-    #[serde(untagged)]
-    Explicit(bool),
-}
-
-#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Entry {
-    template: String,
-    #[serde(default)]
-    show: Option<Visibility>,
-    #[serde(default)]
+    show: Option<bool>,
     rotation: Option<[f32; 3]>,
-    #[serde(default)]
     scale: Option<f32>,
-    #[serde(default)]
     effect: Option<String>,
-    #[serde(default)]
-    revision: Option<u32>,
+    kind: Option<Kind>,
+    instance: Option<String>,
+    stat: Option<String>,
 }
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Package {
-    #[serde(default)]
-    id: Option<String>,
-    #[serde(default)]
-    revision: u32,
-    rules: Vec<toml::Value>,
-}
-
 #[derive(Default, Clone, PartialEq, Debug)]
 pub(super) struct Rule {
     pub show: Option<bool>,
     pub rotation: Quat,
     pub scale: Option<f32>,
     pub effect: Option<String>,
+    kind: Option<Kind>,
+    instance: Option<String>,
+    stat: Option<String>,
 }
-// Compare only declarations of the same property. An omitted field has
-// no priority, whereas an explicit reset must still win against lower layers.
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
-struct Priority {
-    personal: bool,
-    revision: u32,
-    id: Reverse<Arc<str>>,
-    file: Reverse<Arc<str>>,
-}
-#[derive(Default)]
-struct Resolved {
-    rule: Rule,
-    show: Option<Priority>,
-    rotation: Option<Priority>,
-    scale: Option<Priority>,
-    effect: Option<Priority>,
-}
+
 #[derive(Default)]
 pub(super) struct Rules {
-    entries: HashMap<String, Resolved>,
-    home: Option<Arc<Path>>,
+    entries: HashMap<String, Rule>,
 }
-
 impl Rules {
-    fn load(home: Option<Arc<Path>>, packages: impl IntoIterator<Item = PathBuf>) -> Self {
-        let mut rules = Self {
-            home: home.clone(),
-            ..Self::default()
-        };
-        if let Some(home) = home {
-            for directory in packages {
-                rules.read(&directory, Source::Package);
-            }
-            rules.read(&home.join("BeltRules"), Source::Personal);
-        }
-        rules
-    }
-
-    pub fn get(&self, template: &str) -> Rule {
-        self.entries
-            .get(template)
-            .map(|p| p.rule.clone())
-            .unwrap_or_default()
-    }
-    fn parse(&mut self, source: &str, file: &str, user: bool) -> Result<(), String> {
-        let log = |text| crate::profile::log_selected(self.home.as_ref(), text);
-        let source = source.trim_start_matches('\u{feff}');
-        let mut value = toml::from_str::<toml::Value>(source).map_err(|e| e.to_string())?;
-        let package = if value.get("template").is_some() {
-            let id = value
-                .as_table_mut()
-                .and_then(|t| t.remove("id"))
-                .map(|v| v.try_into::<String>())
-                .transpose()
-                .map_err(|e| e.to_string())?;
-            Package {
-                id,
-                revision: 0,
-                rules: vec![value],
-            }
-        } else {
-            value.try_into::<Package>().map_err(|e| e.to_string())?
-        };
-        let id = package.id.as_deref().unwrap_or(file).trim().to_lowercase();
-        if id.is_empty() || id.len() > 128 || id.contains('\0') || package.rules.len() > 4096 {
-            return Err("Invalid package id or count".into());
-        }
-        let mut skipped = 0;
-        let count = package.rules.len();
-        let id = Reverse(Arc::<str>::from(id));
-        let filename = Reverse(Arc::<str>::from(file));
-        let mut conflicts = 0;
-        for (index, raw) in package.rules.into_iter().enumerate() {
-            let r = match raw.try_into::<Entry>() {
-                Ok(r) => r,
-                Err(error) => {
-                    if skipped < 4 && !cfg!(test) {
-                        log(format!("Belt rules {file}, entry {}: {error}", index + 1));
-                    }
-                    skipped += 1;
-                    continue;
-                }
-            };
+    fn decode(bytes: &[u8]) -> Result<Self, String> {
+        let entries: HashMap<String, Entry> =
+            serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+        let mut rules = Self::default();
+        for (id, r) in entries {
             let angles = r.rotation.unwrap_or_default();
-            if !uuid(&r.template)
+            if !uuid(&id)
+                || id.bytes().any(|b| b.is_ascii_uppercase())
+                || r.instance.as_ref().is_some_and(|s| !uuid(s))
+                || r.stat.as_ref().is_some_and(String::is_empty)
+                || r.kind.is_none() && (r.instance.is_some() || r.stat.is_some())
                 || angles.iter().any(|d| !d.is_finite())
                 || r.scale
                     .is_some_and(|s| !s.is_finite() || !(0.05..=10.).contains(&s))
@@ -163,128 +71,108 @@ impl Rules {
                             .all(|c| c.is_ascii_alphanumeric() || b"_-.".contains(&c))
                 })
             {
-                if skipped < 4 && !cfg!(test) {
-                    log(format!(
-                        "Belt rules {file}, entry {}: invalid template, scale, rotation or effect",
-                        index + 1
-                    ));
-                }
-                skipped += 1;
-                continue;
+                return Err(format!("Invalid belt rule for {id}"));
             }
-            let rank = Priority {
-                personal: user,
-                revision: r.revision.unwrap_or(package.revision),
-                id: id.clone(),
-                file: filename.clone(),
-            };
-            let root = r.template.to_ascii_lowercase();
-            let entry = self.entries.entry(root.clone()).or_default();
-            let mut wins = |owner: &mut Option<Priority>, field: &str| {
-                if let Some(previous) = owner {
-                    let replace = rank > *previous;
-                    conflicts += 1;
-                    if conflicts <= 8 && !cfg!(test) {
-                        let winner = if replace { &rank } else { &*previous };
-                        let layer = if winner.personal { "profile" } else { "add-on" };
-                        log(format!(
-                            "Belt rules {root} {field}: {} vs {file}, using {layer} {} (revision {})",
-                            previous.file.0, winner.file.0, winner.revision
-                        ));
-                    }
-                    if !replace {
-                        return false;
-                    }
-                }
-                *owner = Some(rank.clone());
-                true
-            };
-            if let Some(value) = r.show
-                && wins(&mut entry.show, "show")
-            {
-                entry.rule.show = match value {
-                    Visibility::Explicit(value) => Some(value),
-                    Visibility::Auto => None,
-                };
-            }
-            if r.rotation.is_some() && wins(&mut entry.rotation, "rotation") {
-                let [x, y, z] = angles.map(|v| v.rem_euclid(360.).to_radians());
-                entry.rule.rotation = Quat::from_euler(EulerRot::XYZ, x, y, z);
-            }
-            if r.scale.is_some() && wins(&mut entry.scale, "scale") {
-                entry.rule.scale = r.scale;
-            }
-            if r.effect.is_some() && wins(&mut entry.effect, "effect") {
-                entry.rule.effect = r.effect;
-            }
+            let [x, y, z] = angles.map(|v| v.rem_euclid(360.).to_radians());
+            rules.entries.insert(
+                id,
+                Rule {
+                    show: r.show,
+                    rotation: Quat::from_euler(EulerRot::XYZ, x, y, z),
+                    scale: r.scale,
+                    effect: r.effect,
+                    kind: r.kind,
+                    instance: r.instance,
+                    stat: r.stat,
+                },
+            );
         }
-        if conflicts > 8 && !cfg!(test) {
-            log(format!(
-                "Belt rules {file}: {conflicts} overlapping fields (first 8 shown)"
-            ));
-        }
-        if skipped == count {
-            return Err("No valid entries".into());
-        }
-        if skipped > 0 && !cfg!(test) {
-            log(format!(
-                "Belt rules {file}: skipped {skipped}/{count} invalid entries"
-            ))
-        }
-        Ok(())
+        Ok(rules)
     }
-    fn read(&mut self, dir: &Path, source: Source) {
-        if !crate::profile::directory(dir) {
-            return;
-        }
-        let Ok(list) = fs::read_dir(dir) else { return };
-        let mut paths: Vec<_> = list
-            .flatten()
-            .map(|f| f.path())
-            .filter(|p| {
-                p.extension()
-                    .and_then(|x| x.to_str())
-                    .is_some_and(|x| x.eq_ignore_ascii_case("toml"))
-            })
-            .collect();
-        paths.sort();
-        for path in paths {
-            let name = path
-                .file_name()
-                .unwrap_or_default()
-                .to_string_lossy()
-                .to_lowercase();
-            let result = profile::text(&path, source)
-                .map_err(|e| e.to_string())
-                .and_then(|text| self.parse(&text, &name, source == Source::Personal));
-            if let Err(message) = result {
-                crate::profile::log_selected(
-                    self.home.as_ref(),
-                    format!("Belt rules {name}: {message}"),
-                )
-            }
-        }
+    pub fn get(&self, template: &str) -> Rule {
+        self.entries.get(template).cloned().unwrap_or_default()
     }
 }
-static RULES: LazyLock<RwLock<Arc<Rules>>> = LazyLock::new(RwLock::default);
 
+#[derive(Default)]
+struct Current {
+    generation: Option<u64>,
+    rules: Arc<Rules>,
+    attempt: u64,
+    pending: Option<Arc<Rules>>,
+}
+impl Current {
+    fn prepare(&mut self, generation: u64, rules: Arc<Rules>) -> bool {
+        if generation <= self.attempt || self.generation.is_some_and(|old| generation <= old) {
+            return false;
+        }
+        self.attempt = generation;
+        self.pending = Some(rules);
+        true
+    }
+
+    fn finish(&mut self, generation: u64, commit: bool) -> bool {
+        if generation != self.attempt {
+            return false;
+        }
+        let Some(rules) = self.pending.take() else {
+            return false;
+        };
+        !commit || self.accept(generation, rules)
+    }
+
+    fn accept(&mut self, generation: u64, rules: Arc<Rules>) -> bool {
+        if self.generation.is_some_and(|old| old >= generation) {
+            return false;
+        }
+        self.generation = Some(generation);
+        self.rules = rules;
+        true
+    }
+}
+static RULES: LazyLock<RwLock<Current>> = LazyLock::new(RwLock::default);
 pub(super) fn snapshot() -> Arc<Rules> {
-    RULES.read().unwrap_or_else(|e| e.into_inner()).clone()
+    RULES
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .rules
+        .clone()
 }
 
-pub(crate) fn reload_rules() {
-    let home = crate::profile::home();
-    let rules = Rules::load(home.clone(), (0..).map_while(crate::host::belt_rules));
-    if !rules.entries.is_empty() {
-        crate::profile::log_selected(
-            home.as_ref(),
-            format!("Loaded {} belt rules", rules.entries.len()),
-        )
+pub(crate) fn resolved(
+    event: Option<&gatekit_sdk::Event>,
+    read: impl FnOnce() -> Result<Vec<u8>, String>,
+) -> Result<(), String> {
+    use gatekit_sdk::{RESOURCE_ABORT, RESOURCE_COMMIT, RESOURCE_PREPARE};
+    let generation = event.map_or(0, |e| e.generation);
+    let phase = event.map(|e| e.value);
+    let candidate = match phase {
+        None | Some(RESOURCE_PREPARE) => Some(Arc::new(Rules::decode(&read()?)?)),
+        Some(RESOURCE_COMMIT | RESOURCE_ABORT) => None,
+        _ => return Err("Unknown resource event".into()),
+    };
+    let mut current = RULES.try_write().map_err(|_| "Belt rules busy")?;
+    if !crate::host::active() {
+        return Err("Session closed".into());
     }
-    let rules = Arc::new(rules);
-    crate::profile::if_selected(home.as_ref(), || {
-        *RULES.write().unwrap_or_else(|e| e.into_inner()) = rules;
-    });
+    match (phase, candidate) {
+        (None, Some(rules)) if current.accept(0, rules.clone()) => {}
+        (Some(RESOURCE_PREPARE), Some(rules)) if current.prepare(generation, rules.clone()) => {
+            return Ok(());
+        }
+        (Some(RESOURCE_ABORT), _) => {
+            current.finish(generation, false);
+            return Ok(());
+        }
+        (Some(RESOURCE_COMMIT), _) if current.finish(generation, true) => {}
+        _ => return Err("Stale resource generation".into()),
+    }
+    let count = current.rules.entries.len();
+    drop(current);
+    crate::log(format!(
+        "Accepted {count} belt rules for resource generation {generation}"
+    ));
+    Ok(())
 }
 
 pub(super) struct Item<'a> {
@@ -297,8 +185,9 @@ pub(super) struct Item<'a> {
     pub stat: &'a str,
 }
 impl Item<'_> {
-    pub fn classify(&self, show: Option<bool>) -> Option<Kind> {
+    pub fn classify(&self, rule: &Rule) -> Option<Kind> {
         use Kind::*;
+        let show = rule.show;
         if show == Some(false)
             || !uuid(self.template)
             || !uuid(self.instance)
@@ -312,28 +201,14 @@ impl Item<'_> {
         if !force && !(0..=2000).contains(&self.grams) {
             return None;
         }
-        for row in include_str!("../../assets/profiles/story_items.csv")
-            .lines()
-            .skip(1)
+        if let Some(kind) = rule.kind
+            && rule.stat.as_deref().is_none_or(|stat| stat == self.stat)
         {
-            let mut cells = row.split(',');
-            if cells.next() != Some(self.template) {
-                continue;
-            }
-            let kind = match cells.next()? {
-                "Coin" => Coin,
-                "Book" => Book,
-                "Gem" => Gem,
-                "Grenade" => Grenade,
-                "Poison" => Poison,
-                _ => Consumable,
-            };
-            let required = cells.next()?;
-            let stat = cells.next()?;
-            if !stat.is_empty() && self.stat != stat {
-                continue;
-            }
-            return (required.is_empty() || self.instance == required).then_some(kind);
+            return rule
+                .instance
+                .as_deref()
+                .is_none_or(|id| id.eq_ignore_ascii_case(self.instance))
+                .then_some(kind);
         }
         if !force && (!self.object || self.usage == 3) {
             return None;
@@ -362,258 +237,79 @@ mod tests {
     const ID: &str = "d47006e9-8a51-453d-b200-9e0d42e9bbab";
 
     #[test]
-    fn personal_files_are_scoped_to_the_selected_package_home() {
-        let root = std::env::current_exe()
-            .unwrap()
-            .parent()
-            .unwrap()
-            .join(format!("VE-rule-scope-{}", std::process::id()));
-        fs::create_dir(&root).unwrap();
-        let a = root.join("A");
-        let b = root.join("B");
-        let package = root.join("package");
-        for home in [&a, &b, &package] {
-            fs::create_dir(home).unwrap();
-            fs::create_dir(home.join("BeltRules")).unwrap();
-        }
-        let file = |home: &Path| home.join("BeltRules/rule.toml");
-        fs::write(file(&a), format!("template='{ID}'\nscale=1.25")).unwrap();
-        fs::write(file(&b), format!("template='{ID}'\nshow='auto'")).unwrap();
-        fs::write(
-            file(&package),
-            format!("template='{ID}'\nrevision=42\nscale=1.5\nshow=false"),
-        )
-        .unwrap();
-        let read =
-            |home: &Path| Rules::load(Some(Arc::from(home)), [package.join("BeltRules")]).get(ID);
-        let first = read(&a);
-        assert_eq!((first.scale, first.show), (Some(1.25), Some(false)));
-        let second = read(&b);
-        assert_eq!((second.scale, second.show), (Some(1.5), None));
-        assert_eq!(read(&a), first);
-        assert!(
-            Rules::load(None, [package.join("BeltRules")])
-                .entries
-                .is_empty()
-        );
-        assert_eq!(
-            Rules::load(Some(Arc::from(a.as_path())), []).get(ID).show,
-            None
-        );
-        for home in [&a, &b, &package] {
-            fs::remove_file(file(home)).unwrap();
-            fs::remove_dir(home.join("BeltRules")).unwrap();
-            fs::remove_dir(home).unwrap();
-        }
-        fs::remove_dir(root).unwrap();
+    fn staged_rules_are_private_and_only_the_matching_attempt_can_publish() {
+        let mut current = Current::default();
+        let old = current.rules.clone();
+        let next = Arc::new(Rules::default());
+        assert!(current.prepare(1, next.clone()));
+        assert!(Arc::ptr_eq(&current.rules, &old));
+        assert!(current.finish(1, false));
+        assert!(!current.prepare(1, next.clone()));
+        assert!(current.prepare(2, next.clone()));
+        assert!(!current.finish(1, false));
+        assert!(!current.finish(1, true));
+        assert!(Arc::ptr_eq(&current.rules, &old));
+        assert!(current.finish(2, true));
+        assert!(Arc::ptr_eq(&current.rules, &next));
+        assert!(!current.finish(2, true));
+        assert_eq!(Arc::strong_count(&old), 1);
     }
 
     #[test]
-    fn only_package_rules_can_share_a_file() {
-        let root = std::env::current_exe()
-            .unwrap()
-            .parent()
-            .unwrap()
-            .join(format!("VE-rules-{}", std::process::id()));
-        fs::create_dir(&root).unwrap();
-        let path = root.join("rule.toml");
-        let shared = root.join("other.bin");
-        fs::write(&path, format!("template='{ID}'\nshow=true")).unwrap();
-        fs::hard_link(&path, &shared).unwrap();
-        let mut package = Rules::default();
-        package.read(&root, Source::Package);
-        assert_eq!(package.get(ID).show, Some(true));
-        let mut personal = Rules::default();
-        personal.read(&root, Source::Personal);
-        assert!(personal.entries.is_empty());
-        fs::remove_file(&shared).unwrap();
-        personal.read(&root, Source::Personal);
-        assert_eq!(personal.get(ID).show, Some(true));
-        fs::File::options()
-            .write(true)
-            .open(&path)
-            .unwrap()
-            .set_len(1024 * 1024 + 1)
-            .unwrap();
-        assert!(profile::text(&path, Source::Personal).is_err());
-        assert!(profile::text(&path, Source::Package).is_err());
-        fs::remove_file(path).unwrap();
-        fs::remove_dir(root).unwrap();
-    }
-    #[test]
-    fn stable_and_user_precedence() {
-        let mut rules = Rules::default();
-        for (file, rev, show) in [("b", 2, true), ("a", 2, false), ("c", 1, true)] {
-            rules
-                .parse(
-                    &format!("revision={rev}\n[[rules]]\ntemplate='{ID}'\nshow={show}"),
-                    file,
-                    false,
-                )
-                .unwrap();
+    fn stale_publications_and_invalid_rules_preserve_accepted_generation() {
+        let mut current = Current::default();
+        let bytes = format!(
+            r#"{{"{ID}":{{"show":false,"rotation":[0,12,0],"scale":0.95,"effect":"Abjuration"}}}}"#
+        );
+        let rules = Arc::new(Rules::decode(bytes.as_bytes()).unwrap());
+        assert!(current.accept(2, rules.clone()));
+        assert!(!current.accept(1, Arc::default()));
+        assert!(!current.accept(2, Arc::default()));
+        assert_eq!(current.rules.get(ID).show, Some(false));
+        assert_eq!(current.rules.get(ID).scale, Some(0.95));
+        for value in [
+            r#"{"scale":0}"#,
+            r#"{"instance":"unknown"}"#,
+            r#"{"effect":"../bad"}"#,
+            r#"{"rotation":[0]}"#,
+        ] {
+            assert!(Rules::decode(format!(r#"{{"{ID}":{value}}}"#).as_bytes()).is_err());
         }
+        assert!(current.accept(3, Arc::default()));
+        assert_eq!(current.rules.get(ID), Rule::default());
         assert_eq!(rules.get(ID).show, Some(false));
-        rules
-            .parse(
-                &format!("template='{ID}'\nshow=true\nrotation=[0,90,0]\nscale=1.5"),
-                "user",
-                true,
-            )
-            .unwrap();
-        assert_eq!(rules.get(ID).show, Some(true));
-        assert!(
-            rules
-                .parse(&format!("template='{ID}'\nscale=nan"), "other", true)
-                .is_err()
-        );
-    }
-    #[test]
-    fn independent_fields_are_order_invariant() {
-        let addon = include_str!("../../examples/belt/BeltRules/example.potions.toml");
-        let profile = format!("template='{ID}'\nscale=1.3");
-        let lower = format!("template='{ID}'\nshow=false\neffect='none'");
-        for order in [[0, 1, 2], [2, 1, 0], [1, 0, 2]] {
-            let mut rules = Rules::default();
-            for i in order {
-                let (file, data, user) = [
-                    ("addon", addon, false),
-                    ("profile", profile.as_str(), true),
-                    ("lower", lower.as_str(), false),
-                ][i];
-                rules.parse(data, file, user).unwrap();
-            }
-            let resolved = rules.get(ID);
-            assert_eq!(resolved.scale, Some(1.3));
-            assert_eq!(resolved.show, Some(false));
-            assert_eq!(resolved.effect.as_deref(), Some("Abjuration"));
-            assert!(
-                resolved
-                    .rotation
-                    .abs_diff_eq(Quat::from_rotation_y(12f32.to_radians()), 1e-6)
-            );
-            rules.parse(&format!("template='{ID}'\nrevision=1\nrotation=[0,0,0]\nscale=1\nshow='auto'\neffect='auto'"),"reset",true).unwrap();
-            let resolved = rules.get(ID);
-            assert_eq!(resolved.rotation, Quat::IDENTITY);
-            assert_eq!(resolved.scale, Some(1.0));
-            assert_eq!(resolved.show, None);
-            assert_eq!(resolved.effect.as_deref(), Some("auto"));
-            assert!(
-                rules
-                    .parse(&format!("template='{ID}'\nshow='no'\nscale=3"), "bad", true)
-                    .is_err()
-            );
-            assert_eq!(rules.get(ID), resolved);
-        }
-    }
-    #[test]
-    fn revisions_and_explicit_resets_compete_separately_for_each_field() {
-        let extra = "c1c3e4fb-d68c-4e10-afdc-d4550238d50e";
-        let packages = [
-            (
-                "a.toml",
-                false,
-                format!(
-                    "id='z'\nrevision=4294967295\n[[rules]]\ntemplate='{ID}'\nshow=false\nscale=2\nrotation=[0,30,0]\neffect='none'\n[[rules]]\ntemplate='{extra}'\nscale=2"
-                ),
-            ),
-            (
-                "b.toml",
-                false,
-                format!(
-                    "id=' A '\nrevision=4294967295\n[[rules]]\ntemplate='{}'\nrotation=[0,60,0]\neffect='Evocation'\n[[rules]]\ntemplate='{extra}'\nrevision=0\nscale=1",
-                    ID.to_ascii_uppercase()
-                ),
-            ),
-            (
-                "a.toml",
-                false,
-                format!(
-                    "id='a'\nrevision=4294967295\n[[rules]]\ntemplate='{ID}'\neffect='auto'\n[[rules]]\ntemplate='{ID}'\neffect='Abjuration'"
-                ),
-            ),
-            (
-                "personal.toml",
-                true,
-                format!("template='{ID}'\nshow='auto'\nscale=1"),
-            ),
-        ];
-        for order in [[0, 1, 2, 3], [3, 2, 1, 0], [1, 3, 0, 2]] {
-            let mut rules = Rules::default();
-            for i in order {
-                let (file, personal, source) = &packages[i];
-                rules.parse(source, file, *personal).unwrap();
-            }
-            let resolved = rules.get(ID);
-            assert_eq!(resolved.show, None);
-            assert_eq!(resolved.scale, Some(1.));
-            assert_eq!(resolved.effect.as_deref(), Some("auto"));
-            assert!(
-                resolved
-                    .rotation
-                    .abs_diff_eq(Quat::from_rotation_y(60f32.to_radians()), 1e-6)
-            );
-            assert_eq!(rules.get(extra).scale, Some(2.));
-        }
-    }
-
-    #[test]
-    fn equal_revision_uses_id_then_filename_per_field() {
-        let mut rules = Rules::default();
-        for (id, file, value) in [("b", "a", 1), ("a", "b", 2), ("a", "a", 3), ("a", "c", 4)] {
-            rules
-                .parse(
-                    &format!("id='{id}'\ntemplate='{ID}'\nscale={value}"),
-                    file,
-                    false,
-                )
-                .unwrap();
-        }
-        assert_eq!(rules.get(ID).scale, Some(3.0));
-    }
-    #[test]
-    fn broken_entry_preserves_valid_siblings() {
-        let mut rules = Rules::default();
-        let data = format!(
-            "id='a'\nrevision=3\n[[rules]]\ntemplate='{ID}'\nscale=nan\n[[rules]]\ntemplate='{ID}'\nshow='x'\n[[rules]]\ntemplate='{ID}'\nscale=2\n[[rules]]\ntemplate='{ID}'\nscale=3\n"
-        );
-        rules.parse(&data, "z", false).unwrap();
-        rules
-            .parse(
-                &format!("id='b'\nrevision=3\ntemplate='{ID}'\nscale=1"),
-                "a",
-                false,
-            )
-            .unwrap();
-        assert_eq!(rules.get(ID).scale, Some(2.0));
-        rules
-            .parse(
-                &format!("id='b'\nrevision=4\ntemplate='{ID}'\nscale=1"),
-                "a",
-                false,
-            )
-            .unwrap();
-        assert_eq!(rules.get(ID).scale, Some(1.0));
     }
     #[test]
     fn story_and_amp_items() {
         let mut count = 0;
-        for line in include_str!("../../assets/profiles/story_items.csv")
-            .lines()
-            .skip(1)
-        {
-            let f: Vec<_> = line.split(',').collect();
+        let source = include_str!("../../BeltRules/rules.toml")
+            .parse::<toml::Table>()
+            .unwrap();
+        for op in source["operations"].as_array().unwrap() {
+            let template = op["record"]["id"].as_str().unwrap();
+            let value = &op["action"]["value"];
+            let json = serde_json::json!({(template):value});
+            let rule = Rules::decode(&serde_json::to_vec(&json).unwrap())
+                .unwrap()
+                .get(template);
+            let Some(kind) = rule.kind else {
+                assert_eq!(rule.effect.as_deref(), Some("Revivify"));
+                continue;
+            };
             let r = Item {
-                template: f[0],
-                instance: if f[2].is_empty() { ID } else { f[2] },
-                stat: if f[3].is_empty() { "Story" } else { f[3] },
+                template,
+                instance: rule.instance.as_deref().unwrap_or(ID),
+                stat: rule.stat.as_deref().unwrap_or("Story"),
                 grams: 10,
                 parents: &[],
                 object: false,
                 usage: 0,
             };
-            assert_eq!(format!("{:?}", r.classify(None).unwrap()), f[1]);
-            if !f[2].is_empty() {
-                assert!(Item { instance: ID, ..r }.classify(Some(true)).is_none());
+            assert_eq!(r.classify(&rule), Some(kind));
+            if rule.instance.is_some() {
+                let mut forced = rule.clone();
+                forced.show = Some(true);
+                assert!(Item { instance: ID, ..r }.classify(&forced).is_none());
             }
             count += 1;
         }
@@ -638,7 +334,7 @@ mod tests {
                 object: true,
                 usage,
             };
-            assert_eq!(r.classify(None), Some(kind));
+            assert_eq!(r.classify(&Rule::default()), Some(kind));
             count += 1;
         }
         assert_eq!(count, 22);
@@ -655,12 +351,30 @@ mod tests {
             stat: "Mod_Scroll",
             usage: 0,
         };
-        assert_eq!(item.classify(None), Some(Kind::Scroll));
-        assert!(item.classify(Some(false)).is_none());
+        assert_eq!(item.classify(&Rule::default()), Some(Kind::Scroll));
+        assert!(
+            item.classify(&Rule {
+                show: Some(false),
+                ..Default::default()
+            })
+            .is_none()
+        );
         item.grams = 3000;
-        assert!(item.classify(None).is_none());
-        assert_eq!(item.classify(Some(true)), Some(Kind::Scroll));
+        assert!(item.classify(&Rule::default()).is_none());
+        assert_eq!(
+            item.classify(&Rule {
+                show: Some(true),
+                ..Default::default()
+            }),
+            Some(Kind::Scroll)
+        );
         item.instance = "";
-        assert!(item.classify(Some(true)).is_none());
+        assert!(
+            item.classify(&Rule {
+                show: Some(true),
+                ..Default::default()
+            })
+            .is_none()
+        );
     }
 }

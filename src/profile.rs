@@ -25,27 +25,6 @@ static JOURNAL: Mutex<Journal> = Mutex::new(Journal {
     closed: false,
 });
 
-pub(crate) fn home() -> Option<Arc<Path>> {
-    JOURNAL
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .path
-        .clone()
-}
-/// READY may finish reading the packages after shutdown.
-pub(crate) fn if_selected(expected: Option<&Arc<Path>>, publish: impl FnOnce()) {
-    let active = JOURNAL.lock().unwrap_or_else(|e| e.into_inner());
-    if active.matches(expected) {
-        publish();
-    }
-}
-
-pub(crate) fn log_selected(expected: Option<&Arc<Path>>, text: String) {
-    let mut active = JOURNAL.lock().unwrap_or_else(|e| e.into_inner());
-    if active.matches(expected) {
-        let _ = active.append(native::ticks(), &text);
-    }
-}
 pub fn log(text: impl AsRef<str>) {
     let mut j = JOURNAL.lock().unwrap_or_else(|e| e.into_inner());
     if !j.closed {
@@ -187,6 +166,7 @@ impl Writer {
 }
 
 impl Journal {
+    #[cfg(test)]
     fn matches(&self, expected: Option<&Arc<Path>>) -> bool {
         match (self.path.as_ref(), expected) {
             (Some(current), Some(expected)) => Arc::ptr_eq(current, expected),
@@ -262,13 +242,11 @@ pub(crate) fn shutdown() {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .select(None);
-    crate::equipment::reload_rules();
 }
 
 /// GateKit fixes the package home for the lifetime of this client.
 pub fn activate(path: PathBuf) {
-    let _ = fs::create_dir(path.join("BeltRules"));
-    let loaded = config().load_profile(&path);
+    let loaded = config().load_profile();
     JOURNAL
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -543,16 +521,10 @@ mod tests {
     }
 
     #[test]
-    fn unload_releases_both_the_preference_owner_and_journal_pin_while_process_is_alive() {
+    fn unload_releases_journal_pin_while_process_is_alive() {
         let (root, mut j) = journal("close");
-        let mut config = crate::settings::Config::default();
-        config.load_profile(&root).unwrap();
         j.select(Some(root.clone()));
-        assert!(native::Preferences::open(&root).is_err());
-        config.unload();
         j.select(None);
-        assert!(!root.join("preferences.lock").exists());
-        drop(native::Preferences::open(&root).unwrap());
         let log = root.join("client.log");
         assert!(
             fs::read_to_string(&log)

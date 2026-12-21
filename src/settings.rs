@@ -1,5 +1,9 @@
-//! Only the active campaign is visible to the rendering callbacks.
+//! Profile defaults and actor choices from the active Save revision.
 #![forbid(unsafe_code)]
+#[cfg(feature = "fx-trace")]
+mod qualification;
+#[cfg(feature = "fx-trace")]
+pub(crate) use qualification::research;
 mod storage;
 #[cfg(test)]
 mod tests;
@@ -7,10 +11,9 @@ use crate::engine::profile::{self, Source};
 use serde::Deserialize;
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::Path,
     sync::{Arc, LazyLock, Mutex, MutexGuard},
 };
-use storage::{Book, Storage};
+use storage::{Profile, Save};
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
 #[repr(u8)]
 pub enum Mode {
@@ -146,17 +149,14 @@ pub struct Config {
     host_generation: u64,
     host_active: bool,
     pending: Option<String>,
-    store: Option<Storage>,
-    book: Book,
-    touched: BTreeSet<u128>,
-    protected: BTreeSet<u128>,
+    profile: Profile,
+    save: Save,
+    #[cfg(feature = "fx-trace")]
+    selection: qualification::Selection,
     pub editing: Option<u128>,
-    commit_failed: bool,
-    unsaved_actors: BTreeSet<u128>,
 }
 impl Config {
     pub fn unload(&mut self) {
-        self.flush();
         *self = Self {
             epoch: self.epoch.wrapping_add(1),
             revision: self.revision.wrapping_add(1),
@@ -165,34 +165,26 @@ impl Config {
             ..Default::default()
         };
     }
-    pub fn load_profile(&mut self, path: &Path) -> std::io::Result<()> {
+    pub fn load_profile(&mut self) -> std::io::Result<()> {
         self.unload();
-        let (store, book, saved) = Storage::load(path)?;
-        self.store = Some(store);
-        self.book = book;
-        if let Some(settings) = saved {
+        if let Some(settings) = self.profile.load()? {
             self.settings = settings;
         }
         Ok(())
     }
-    pub fn flush(&mut self) {
-        // Recency updates cannot authorize a second attempt at a rejected edit.
-        if self.book.touched && !self.commit_failed {
-            self.persist();
-        }
-    }
     pub fn detach_world(&mut self) {
-        self.flush();
-        self.clear_world();
+        // A host enter can precede retirement of the old client view.
+        if self.pending.is_none() {
+            self.clear_world();
+        }
     }
     fn clear_world(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
         self.revision = self.revision.wrapping_add(1);
         self.actors = Actors::default();
-        self.touched.clear();
-        self.protected.clear();
         self.editing = None;
-        self.clear_personal();
+        self.save = Save::default();
+        self.settings.personal = Arc::default();
     }
     /// Host events arrive on the SDL thread. Invalidate queued edits now and
     /// hand only a copied identity to the next client equipment pass.
@@ -222,10 +214,10 @@ impl Config {
         let Some(campaign) = self.pending.take() else {
             return;
         };
-        if let Some(cid) = key(&campaign) {
-            self.actors.campaign = campaign;
-            self.settings.personal = Arc::new(self.book.open_campaign(cid));
-        }
+        self.actors.campaign = campaign;
+    }
+    pub(crate) fn load_save(&mut self, host: bool) {
+        self.settings.personal = Arc::new(self.save.load(self.host_generation, host));
     }
     pub fn known(&self, id: &str) -> bool {
         self.actors.names.contains_key(id) || self.settings.choice(id) != Preference::default()
@@ -270,91 +262,39 @@ impl Config {
         if self.actors.names != actors.names || self.actors.party != actors.party {
             self.roster_version = self.roster_version.wrapping_add(1);
         }
-        if let Some(cid) = key(&actors.campaign) {
-            self.protected.clear();
-            self.protected
-                .extend(actors.party.iter().filter_map(|id| key(id)));
-            let present = actors
-                .names
-                .keys()
-                .filter_map(|id| key(id))
-                .filter(|k| self.settings.personal.contains_key(k))
-                .collect::<BTreeSet<_>>();
-            let fresh = present
-                .difference(&self.touched)
-                .copied()
-                .collect::<BTreeSet<_>>();
-            self.touched = present;
-            if !fresh.is_empty() {
-                self.book.touch(cid, &fresh);
-            }
-        }
         self.actors = actors;
     }
     pub fn select(&mut self, id: &str) {
         self.editing = key(id)
     }
-    fn persist(&mut self) {
-        if let Some(store) = &self.store {
-            self.commit_failed = match store.write(&mut self.book, &self.settings) {
-                Ok(()) => false,
-                Err(e) => {
-                    crate::log(format!("Preferences could not be committed: {e}"));
-                    true
-                }
-            };
-        }
-    }
     pub fn changed(&mut self) {
         self.revision = self.revision.wrapping_add(1);
-        self.persist();
+        self.profile.write(&self.settings);
     }
     pub fn edit_actor(&mut self, id: &str, pref: Preference) -> bool {
         let Some(actor) = key(id).filter(|_| self.known(id)) else {
             return false;
         };
-        let saved = key(&self.actors.campaign).and_then(|cid| {
-            let mut protected = self.protected.clone();
-            protected.extend(self.editing);
-            self.book.put(cid, actor, pref, &protected).ok()
-        });
         let rows = Arc::make_mut(&mut self.settings.personal);
-        if let Some(Some(evicted)) = saved {
-            rows.remove(&evicted);
-        }
         if pref == Preference::default() {
             rows.remove(&actor);
         } else {
+            if rows.len() >= storage::PEOPLE && !rows.contains_key(&actor) {
+                return false;
+            }
             rows.insert(actor, pref);
         }
+        self.save.changed();
         self.revision = self.revision.wrapping_add(1);
-        if saved.is_some() {
-            self.unsaved_actors.remove(&actor);
-            self.persist()
-        } else if uuid(&self.actors.campaign) {
-            // Every eviction candidate is protected. Another character's
-            // successful write cannot make this in-memory choice durable.
-            self.unsaved_actors.insert(actor);
-        }
         true
     }
-    fn clear_personal(&mut self) {
-        self.settings.personal = Arc::default();
-        self.unsaved_actors.clear();
-    }
     pub fn reset_campaign(&mut self) {
-        self.clear_personal();
-        if let Some(cid) = key(&self.actors.campaign) {
-            self.book.clear_campaign(cid);
-            self.changed();
-        } else {
-            self.revision = self.revision.wrapping_add(1);
-        }
+        self.settings.personal = Arc::default();
+        self.save.changed();
+        self.revision = self.revision.wrapping_add(1);
     }
     pub fn reset_all(&mut self) {
-        self.book = Book::default();
-        self.clear_personal();
-        self.changed();
+        self.reset_campaign();
     }
     pub fn reset_defaults(&mut self) {
         let initial = Settings::initial();
@@ -364,24 +304,18 @@ impl Config {
         self.changed();
     }
     pub fn persistent(&self) -> bool {
-        self.store.is_some() && !self.commit_failed
+        self.profile.published()
     }
-    pub fn personal_persistent(&self, id: &str) -> bool {
-        self.persistent()
-            && uuid(&self.actors.campaign)
-            && if id.is_empty() {
-                self.unsaved_actors.is_empty()
-            } else {
-                key(id).is_some_and(|id| !self.unsaved_actors.contains(&id))
-            }
+    pub fn personal_persistent(&self, _id: &str) -> bool {
+        self.save.published()
     }
 }
+static CURRENT: LazyLock<Mutex<Config>> = LazyLock::new(|| {
+    Mutex::new(Config {
+        revision: 1,
+        ..Default::default()
+    })
+});
 pub fn config() -> MutexGuard<'static, Config> {
-    static CURRENT: LazyLock<Mutex<Config>> = LazyLock::new(|| {
-        Mutex::new(Config {
-            revision: 1,
-            ..Default::default()
-        })
-    });
     CURRENT.lock().unwrap_or_else(|e| e.into_inner())
 }

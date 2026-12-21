@@ -10,8 +10,8 @@ use std::{
     process::{Command, Stdio},
 };
 
-const POSITION: &str = include_str!("../../examples/weapon-position/package/manifest.toml");
-const SHIELD: &str = include_str!("../../examples/weapon-position/fixtures/shield/manifest.toml");
+const POSITION: &str = include_str!("../../examples/weapon-position/gatekit.toml");
+const SHIELD: &str = include_str!("../../examples/weapon-position/fixtures/shield/gatekit.toml");
 const USAGE: &str = "Usage: placement NEW_DIRECTORY [--checks]
 Build and validate a Weapon Position package. Use --checks for recovery and shield probes.
 Make gatekit available on PATH.";
@@ -66,9 +66,13 @@ fn build(checks: bool) -> io::Result<BTreeMap<String, PathBuf>> {
     Ok(modules)
 }
 
-fn entry(source: &str) -> io::Result<String> {
+fn entry(source: &str) -> io::Result<(String, String)> {
     let table = source.parse::<toml::Table>().map_err(io::Error::other)?;
-    table
+    let table = table
+        .get("package")
+        .and_then(toml::Value::as_table)
+        .ok_or_else(|| io::Error::other("Missing package table"))?;
+    let name = table
         .get("entry")
         .and_then(toml::Value::as_str)
         .and_then(|s| s.strip_suffix(".wasm"))
@@ -76,7 +80,8 @@ fn entry(source: &str) -> io::Result<String> {
             !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
         })
         .map(str::to_owned)
-        .ok_or_else(|| io::Error::other("Expected a local Wasm entry filename"))
+        .ok_or_else(|| io::Error::other("Expected a local Wasm entry filename"))?;
+    Ok((name, toml::to_string(table).map_err(io::Error::other)?))
 }
 
 fn import(report: &Value) -> io::Result<(&str, u64)> {
@@ -136,7 +141,7 @@ fn main() -> io::Result<()> {
         let module = modules
             .get(target)
             .ok_or_else(|| io::Error::other(format!("Missing {target}")))?;
-        let name = entry(source)?;
+        let (name, manifest) = entry(source)?;
         let parent = folder.join(stage);
         if !stage.is_empty() {
             fs::create_dir(&parent)?;
@@ -151,7 +156,7 @@ fn main() -> io::Result<()> {
             parent.join(&name)
         };
         fs::create_dir(&package)?;
-        fs::File::create_new(package.join("manifest.toml"))?.write_all(source.as_bytes())?;
+        fs::File::create_new(package.join("manifest.toml"))?.write_all(manifest.as_bytes())?;
         fs::File::create_new(package.join(format!("{name}.wasm")))?
             .write_all(&fs::read(module)?)?;
         let output = Command::new(validator)
@@ -187,10 +192,10 @@ mod tests {
 
     #[test]
     fn a_package_directory_comes_from_one_local_entry() {
-        assert_eq!(entry(POSITION).unwrap(), "Example_WeaponPosition");
-        assert_eq!(entry(SHIELD).unwrap(), "Example_ShieldProbe");
+        assert_eq!(entry(POSITION).unwrap().0, "Example_WeaponPosition");
+        assert_eq!(entry(SHIELD).unwrap().0, "Example_ShieldProbe");
         for invalid in ["../other.wasm", "C:other.wasm", "guest.dll", ".wasm"] {
-            assert!(entry(&format!("entry = '{invalid}'")).is_err());
+            assert!(entry(&format!("[package]\nentry = '{invalid}'")).is_err());
         }
     }
 

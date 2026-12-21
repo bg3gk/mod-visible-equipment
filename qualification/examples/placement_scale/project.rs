@@ -258,14 +258,12 @@ impl Artifact {
         fs::write(
             path.join("manifest.toml"),
             format!(
-                r#"manifest_version = 1
-id = "example/scale-{part}"
+                r#"id = "example/scale-{part}"
 title = "Shield placement {part}"
 author = "GateKit"
 description = "Measure shield placement changes during development."
 version = "1.0.0"
 api = 2
-schema = 1
 side = "client"
 entry = "{entry}"
 "#

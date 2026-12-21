@@ -3,11 +3,12 @@
 #![forbid(unsafe_code)]
 use crate::{engine, equipment, log, profile, runtime};
 use gatekit_sdk::{
-    CAMPAIGN, CAN_GUEST, CAN_WORLD, Client, KEY_DOWN, PACKAGE_ROOT, PROFILE_ROOT, READY, SHUTDOWN,
-    WORLD_ENTER, WORLD_LEAVE,
+    AFTER_SAVE, BEFORE_SAVE, CAMPAIGN, CAN_SAVE, CAN_WORLD, Client, KEY_DOWN, PACKAGE_ROOT,
+    PROFILE_ROOT, READY, SHUTDOWN, WORLD_ENTER, WORLD_LEAVE,
     bindings::{Binding, Instance},
     fields::{FieldLease, FieldSet, FieldToken, PhaseGuard},
     services::{Record, Service},
+    storage::{Error, Publication, Schema, Scope},
     ui::{self, observe::Control},
 };
 use std::{
@@ -114,7 +115,9 @@ pub(crate) fn activate(host: Client, digest: &str) -> io::Result<()> {
         ));
     }
     SESSION.activate(host, || {
-        if !host.subscribe(READY, engine::plugin::ready) {
+        if !host.subscribe(READY, engine::plugin::ready)
+            || !host.subscribe(gatekit_sdk::RESOURCES_CHANGED, engine::profile::resources)
+        {
             return Err(io::Error::other("Package discovery unavailable"));
         }
         profile::activate(home);
@@ -123,6 +126,18 @@ pub(crate) fn activate(host: Client, digest: &str) -> io::Result<()> {
             || !host.subscribe(WORLD_ENTER, engine::profile::world)
         {
             log("World identity unavailable. Personal settings are temporary.");
+        }
+        #[cfg(feature = "fx-trace")]
+        if host.supports(gatekit_sdk::CAN_RESEARCH | CAN_WORLD)
+            && !host.subscribe(gatekit_sdk::RESEARCH, engine::profile::world)
+        {
+            log("Owner research operations unavailable");
+        }
+        if !host.supports(CAN_SAVE)
+            || !host.subscribe(AFTER_SAVE, engine::profile::world)
+            || !host.subscribe(BEFORE_SAVE, engine::profile::world)
+        {
+            log("Save transactions unavailable. Character edits are temporary.");
         }
         if !host.subscribe(KEY_DOWN, engine::ui::key_down)
             && let Some(warning) = host.format(
@@ -162,12 +177,7 @@ pub(crate) fn ready() {
     if !active() {
         return;
     }
-    if std::panic::catch_unwind(equipment::reload_rules).is_err() {
-        SESSION.call(|host| {
-            host.log("Unable to refresh enabled belt rule packages");
-            Some(())
-        });
-    }
+    resources(None);
     if active() && std::panic::catch_unwind(runtime::ready).is_err() {
         SESSION.call(|host| {
             host.log("Unable to initialize the client interface and graphics observers");
@@ -180,18 +190,51 @@ pub(crate) fn package() -> Option<PathBuf> {
     SESSION.call(|host| host.path(PACKAGE_ROOT))
 }
 
-pub(crate) fn belt_rules(index: u32) -> Option<PathBuf> {
-    SESSION.call(|host| host.resource("belt_rules", index))
+pub(crate) fn resources(event: Option<&gatekit_sdk::Event>) {
+    let generation = event.map_or(0, |event| event.generation);
+    let result = SESSION.call(|host| {
+        let result = equipment::resolved(event, || {
+            host.resolved(equipment::BELT_SCHEMA)
+                .map_err(|e| format!("{e:?}"))
+        });
+        if result.is_ok()
+            && let Some(event) = event
+            && event.value != gatekit_sdk::RESOURCE_ABORT
+            && !host.acknowledge_resources(event)
+        {
+            return Some(Err("Host rejected resource acknowledgement".into()));
+        }
+        Some(result)
+    });
+    if let Some(Err(e)) = result {
+        log(format!(
+            "Belt resource generation {generation} rejected: {e}"
+        ));
+    }
 }
 
 pub(crate) fn campaign(role: u64) -> Option<Vec<u8>> {
     SESSION.call(|host| {
-        if role == 1 || role == 2 && host.supports(CAN_GUEST) {
+        if role == 1 {
             host.read(CAMPAIGN, "", 0)
         } else {
             None
         }
     })
+}
+
+pub(crate) fn load(scope: Scope, schema: Schema<'_>) -> Result<Option<Vec<u8>>, Error> {
+    SESSION
+        .call(|host| Some(host.load(scope, schema)))
+        .ok_or(Error::Unavailable)?
+}
+pub(crate) fn store(scope: Scope, schema: Schema<'_>, bytes: Option<&[u8]>) -> Result<u32, Error> {
+    SESSION
+        .call(|host| Some(host.store(scope, schema, bytes)))
+        .ok_or(Error::Unavailable)?
+}
+pub(crate) fn publication(ticket: u32) -> Option<Publication> {
+    SESSION.call(|host| host.publication(ticket).ok())
 }
 
 pub(crate) fn locale() -> Option<String> {

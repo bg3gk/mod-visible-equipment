@@ -1,27 +1,16 @@
-//! Oldest first on disk, both for campaigns and for actors in one campaign.
+//! GateKit owns the selected context, owner check and durable publication.
+//! Only stable actor UUIDs and explicit choices enter the Save record.
 use super::*;
-use crate::engine::profile::Preferences;
+use gatekit_sdk::storage::{Error, Publication, Schema, Scope};
+use sha2::{Digest, Sha256};
 use std::io;
-
-const MAGIC: &[u8; 8] = b"VEprefs\x01";
-const LIMIT: usize = 2 << 20;
-const CAMPAIGNS: usize = 4096;
-const PEOPLE: usize = 65536;
-
-type Entry = (u128, Preference);
-#[derive(Default)]
-pub(super) struct Book {
-    campaigns: Vec<(u128, Vec<Entry>)>,
-    count: usize,
-    pub(super) touched: bool,
-}
+type Rows = BTreeMap<u128, Preference>;
+pub(super) const PEOPLE: usize = 65536;
 fn bad() -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, "Invalid VE preferences")
-}
-fn take<const N: usize>(bytes: &mut &[u8]) -> io::Result<[u8; N]> {
-    let (head, rest) = bytes.split_first_chunk::<N>().ok_or_else(bad)?;
-    *bytes = rest;
-    Ok(*head)
+    io::Error::new(
+        io::ErrorKind::InvalidData,
+        "Invalid Visible Equipment settings",
+    )
 }
 impl Preference {
     fn pack(self) -> u16 {
@@ -54,432 +43,279 @@ impl Preference {
     }
 }
 
-impl Book {
-    fn encode(&self, settings: &Settings) -> Vec<u8> {
-        let mut bytes = Vec::with_capacity(19 + 20 * self.campaigns.len() + 18 * self.count);
-        bytes.extend(MAGIC);
-        bytes.push(settings.motion as u8);
-        let base = Preference {
-            belt: Some(settings.belt),
-            modes: settings.modes.map(Some),
-        };
-        bytes.extend(base.pack().to_le_bytes());
-        bytes.extend((self.campaigns.len() as u32).to_le_bytes());
-        for (campaign, rows) in &self.campaigns {
-            bytes.extend(campaign.to_be_bytes());
-            bytes.extend((rows.len() as u32).to_le_bytes());
-            for (id, pref) in rows {
-                bytes.extend(id.to_be_bytes());
-                bytes.extend(pref.pack().to_le_bytes());
-            }
-        }
-        bytes.extend(crc32fast::hash(&bytes).to_le_bytes());
-        bytes
-    }
+const CHOICES: &str = "u16le:4 slots melee main/off then ranged main/off, low 3 bits first, 0 inherit 1 visible 2 active set 3 cinematics hidden 4 hidden, remaining bits belt 0 inherit 1 true 2 false";
 
-    fn decode(data: &[u8]) -> io::Result<(Self, Settings)> {
-        if !(19..=LIMIT).contains(&data.len()) {
-            return Err(bad());
-        }
-        let (mut bytes, crc) = data.split_at(data.len() - 4);
-        if crc32fast::hash(bytes).to_le_bytes() != crc || &take::<8>(&mut bytes)? != MAGIC {
-            return Err(bad());
-        }
-        let motion = match take::<1>(&mut bytes)? {
-            [1] => true,
-            [0] => false,
-            _ => return Err(bad()),
-        };
-        let base = Preference::unpack(u16::from_le_bytes(take(&mut bytes)?))?;
-        if base.modes.contains(&None) {
-            return Err(bad());
-        }
-        let settings = Settings {
-            motion,
-            belt: base.belt.ok_or_else(bad)?,
-            modes: base.modes.map(Option::unwrap_or_default),
-            ..Default::default()
-        };
-        let n = u32::from_le_bytes(take(&mut bytes)?) as usize;
-        if n > CAMPAIGNS {
-            return Err(bad());
-        }
-        let mut book = Self::default();
-        let mut campaigns = BTreeSet::new();
-        for _ in 0..n {
-            let cid = u128::from_be_bytes(take(&mut bytes)?);
-            let count = u32::from_le_bytes(take(&mut bytes)?) as usize;
-            if cid == 0
-                || !campaigns.insert(cid)
-                || count == 0
-                || count > PEOPLE - book.count
-                || count > bytes.len() / 18
-            {
-                return Err(bad());
-            }
-            book.count += count;
-            let mut actors = BTreeSet::new();
-            let mut rows = Vec::with_capacity(count);
-            for _ in 0..count {
-                let id = u128::from_be_bytes(take(&mut bytes)?);
-                let pref = Preference::unpack(u16::from_le_bytes(take(&mut bytes)?))?;
-                if id == 0 || !actors.insert(id) || pref == Preference::default() {
-                    return Err(bad());
-                }
-                rows.push((id, pref));
-            }
-            book.campaigns.push((cid, rows));
-        }
-        if !bytes.is_empty() {
-            return Err(bad());
-        }
-        Ok((book, settings))
+fn schema(scope: Scope) -> Schema<'static> {
+    use std::sync::LazyLock;
+    static PROFILE: LazyLock<String> = LazyLock::new(|| {
+        format!(
+            "{:x}",
+            Sha256::digest(format!("motion u8 boolean + explicit {CHOICES}"))
+        )
+    });
+    static NPC: LazyLock<String> = LazyLock::new(|| {
+        format!(
+            "{:x}",
+            Sha256::digest(format!(
+                "ascending nonzero uuid u128be + nonempty {CHOICES} repeated"
+            ))
+        )
+    });
+    let (key, id, digest) = if scope == Scope::Profile {
+        ("defaults", "visible-equipment/defaults", &*PROFILE)
+    } else {
+        ("npc", "visible-equipment/npc", &*NPC)
+    };
+    Schema {
+        key,
+        id,
+        digest,
+        encoding: "binary",
+        public: false,
     }
+}
 
-    pub(super) fn open_campaign(&mut self, cid: u128) -> BTreeMap<u128, Preference> {
-        let Some(i) = self.campaigns.iter().position(|c| c.0 == cid) else {
-            return BTreeMap::new();
-        };
-        self.touched |= i + 1 != self.campaigns.len();
-        let c = self.campaigns.remove(i);
-        let active = c.1.iter().copied().collect();
-        self.campaigns.push(c);
-        active
+fn decode_profile(bytes: &[u8]) -> io::Result<Settings> {
+    let &[motion @ 0..=1, a, b] = bytes else {
+        return Err(bad());
+    };
+    let p = Preference::unpack(u16::from_le_bytes([a, b]))?;
+    let [Some(m0), Some(m1), Some(m2), Some(m3)] = p.modes else {
+        return Err(bad());
+    };
+    Ok(Settings {
+        motion: motion != 0,
+        belt: p.belt.ok_or_else(bad)?,
+        modes: [m0, m1, m2, m3],
+        ..Settings::default()
+    })
+}
+fn encode_profile(s: &Settings) -> [u8; 3] {
+    let [a, b] = Preference {
+        modes: s.modes.map(Some),
+        belt: Some(s.belt),
     }
-    pub(super) fn touch(&mut self, cid: u128, seen: &BTreeSet<u128>) {
-        if let Some((_, rows)) = self.campaigns.last_mut().filter(|c| c.0 == cid) {
-            let mut recent = Vec::new();
-            rows.retain(|r| {
-                if seen.contains(&r.0) {
-                    recent.push(*r);
-                    false
-                } else {
-                    // Only a move past an unseen actor changes the on-disk order.
-                    self.touched |= !recent.is_empty();
-                    true
+    .pack()
+    .to_le_bytes();
+    [u8::from(s.motion), a, b]
+}
+
+fn decode_rows(bytes: &[u8]) -> io::Result<Rows> {
+    let (chunks, tail) = bytes.as_chunks::<18>();
+    if !tail.is_empty() || chunks.len() > PEOPLE || chunks.is_empty() {
+        return Err(bad());
+    }
+    let mut rows = Rows::new();
+    let mut prior = 0;
+    for chunk in chunks {
+        let (id, bits) = chunk.split_at(16);
+        let id = u128::from_be_bytes(id.try_into().unwrap());
+        let pref = Preference::unpack(u16::from_le_bytes(bits.try_into().unwrap()))?;
+        if id <= prior || pref == Preference::default() {
+            return Err(bad());
+        }
+        prior = id;
+        rows.insert(id, pref);
+    }
+    Ok(rows)
+}
+fn encode_rows(rows: &Rows) -> Option<Vec<u8>> {
+    if rows.is_empty() {
+        return None;
+    }
+    let mut bytes = Vec::with_capacity(rows.len() * 18);
+    for (id, pref) in rows {
+        bytes.extend(id.to_be_bytes());
+        bytes.extend(pref.pack().to_le_bytes());
+    }
+    Some(bytes)
+}
+
+#[derive(Default)]
+pub(super) struct Profile {
+    pub(super) loaded: bool,
+    ticket: Option<Result<u32, Error>>,
+}
+
+impl Profile {
+    pub(super) fn load(&mut self) -> io::Result<Option<Settings>> {
+        let data = crate::host::load(Scope::Profile, schema(Scope::Profile))
+            .map_err(|e| io::Error::other(format!("{e:?}")))?;
+        let settings = data.as_deref().map(decode_profile).transpose()?;
+        self.loaded = true;
+        Ok(settings)
+    }
+    pub(super) fn write(&mut self, settings: &Settings) {
+        if self.loaded {
+            let result = crate::host::store(
+                Scope::Profile,
+                schema(Scope::Profile),
+                Some(&encode_profile(settings)),
+            );
+            if let Err(e) = result {
+                crate::log(format!("Profile write unavailable: {e:?}"));
+            }
+            self.ticket = Some(result);
+        }
+    }
+    pub(super) fn published(&self) -> bool {
+        self.loaded
+            && match self.ticket {
+                None => true,
+                Some(Ok(ticket)) => {
+                    crate::host::publication(ticket) == Some(Publication::Published)
                 }
-            });
-            rows.extend(recent);
+                Some(Err(_)) => false,
+            }
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Save {
+    pub(super) loaded: bool,
+    dirty: bool,
+    staged: Option<u64>,
+}
+
+impl Save {
+    pub(super) fn load(&mut self, generation: u64, host: bool) -> Rows {
+        *self = Self::default();
+        if !host {
+            return Rows::new();
+        }
+        let scope = Scope::Save(generation);
+        let result = crate::host::load(scope, schema(scope)).and_then(|value| {
+            value
+                .as_deref()
+                .map(decode_rows)
+                .transpose()
+                .map_err(|_| Error::Invalid)
+        });
+        match result {
+            Ok(rows) => {
+                self.loaded = true;
+                rows.unwrap_or_default()
+            }
+            Err(e) => {
+                crate::log(format!(
+                    "NPC settings unavailable for generation {generation}: {e:?}"
+                ));
+                Rows::new()
+            }
         }
     }
-    fn remove(&mut self, i: usize) {
-        self.count -= self.campaigns.remove(i).1.len();
+    pub(super) fn changed(&mut self) {
+        self.dirty = true;
+        self.staged = None;
     }
-    pub(super) fn clear_campaign(&mut self, cid: u128) {
-        if let Some(i) = self.campaigns.iter().position(|c| c.0 == cid) {
-            self.remove(i)
-        }
+    pub(super) fn published(&self) -> bool {
+        self.loaded && !self.dirty
     }
-    // The active campaign, when present, is always last.
-    pub(super) fn put(
-        &mut self,
-        cid: u128,
-        id: u128,
-        pref: Preference,
-        protected: &BTreeSet<u128>,
-    ) -> Result<Option<u128>, ()> {
-        if let Some((_, rows)) = self.campaigns.last_mut().filter(|c| c.0 == cid)
-            && let Some(i) = rows.iter().position(|e| e.0 == id)
+}
+
+impl Config {
+    pub(crate) fn before_save(&mut self, generation: u64, transaction: u64) {
+        if generation != self.host_generation
+            || !self.host_active
+            || transaction == 0
+            || !self.save.loaded
+            || !self.save.dirty
         {
-            rows.remove(i);
-            self.count -= 1;
-            if rows.is_empty() {
-                self.campaigns.pop();
+            return;
+        }
+        let scope = Scope::Save(generation);
+        let data = encode_rows(&self.settings.personal);
+        self.save.staged = match crate::host::store(scope, schema(scope), data.as_deref()) {
+            Ok(0) => Some(transaction),
+            result => {
+                crate::log(format!("NPC settings could not be staged: {result:?}"));
+                None
             }
+        };
+    }
+    pub(crate) fn after_save(&mut self, generation: u64, transaction: u64) {
+        if generation != self.host_generation || !self.host_active {
+            return;
         }
-        if pref == Preference::default() {
-            return Ok(None);
+        if transaction == 0 {
+            self.save.staged = None;
+        } else if self.save.staged == Some(transaction) {
+            self.save.staged = None;
+            self.save.dirty = false;
         }
-        let mut evicted = None;
-        if self.campaigns.last().is_none_or(|c| c.0 != cid) && self.campaigns.len() == CAMPAIGNS {
-            self.remove(0)
-        }
-        if self.count == PEOPLE {
-            let (old, rows) = &mut self.campaigns[0];
-            let i = if *old == cid {
-                rows.iter()
-                    .position(|e| !protected.contains(&e.0))
-                    .ok_or(())?
-            } else {
-                0
-            };
-            let removed = rows.remove(i);
-            if *old == cid {
-                evicted = Some(removed.0)
-            }
-            self.count -= 1;
-            if rows.is_empty() {
-                self.campaigns.remove(0);
-            }
-        }
-        if self.campaigns.last().is_none_or(|c| c.0 != cid) {
-            self.campaigns.push((cid, Vec::new()))
-        }
-        self.campaigns.last_mut().ok_or(())?.1.push((id, pref));
-        self.count += 1;
-        Ok(evicted)
     }
 }
 
-pub(super) struct Storage(Preferences);
-impl Storage {
-    pub(super) fn load(home: &Path) -> io::Result<(Self, Book, Option<Settings>)> {
-        let store = Preferences::open(home)?;
-        let Some(bytes) = store.read(LIMIT)? else {
-            return Ok((Self(store), Book::default(), None));
-        };
-        let (book, settings) = Book::decode(&bytes)?;
-        Ok((Self(store), book, Some(settings)))
-    }
-    pub(super) fn write(&self, book: &mut Book, settings: &Settings) -> io::Result<()> {
-        self.0.commit(&book.encode(settings), LIMIT)?;
-        book.touched = false;
-        Ok(())
-    }
-}
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn check_ranged(
-        bytes: &[u8],
-        campaign: Option<&str>,
-        actor: &str,
-        expected: &str,
-        effective: &str,
-    ) {
-        assert!(uuid(actor), "VE_ACTOR must be a character UUID");
-        let (mut book, mut settings) = Book::decode(bytes).expect("invalid preferences sample");
-        assert!(book.encode(&settings) == bytes, "sample did not round-trip");
-        let (scope, selected) = match (campaign, book.campaigns.as_slice()) {
-            (Some(id), _) => ("explicit", Some(key(id).expect("invalid VE_CAMPAIGN"))),
-            (None, [(id, _)]) => ("sole", Some(*id)),
-            (None, []) => ("empty", None),
-            _ => panic!("multiple campaigns in sample, supply VE_CAMPAIGN"),
-        };
-        if let Some(cid) = selected {
-            settings.personal = Arc::new(book.open_campaign(cid));
-        }
-        let raw = settings.choice(actor);
-        let resolved = settings.get(actor);
-        println!(
-            "scope={scope} campaigns={} records={} selected_records={} profile={:?} belt={} motion={} raw={raw:?} effective={:?} effective_belt={}",
-            book.campaigns.len(),
-            book.count,
-            settings.personal.len(),
-            settings.modes,
-            settings.belt,
-            settings.motion,
-            resolved.modes,
-            resolved.belt
-        );
-        assert_eq!(
-            raw.modes[2].map_or_else(|| "Default".to_owned(), |mode| format!("{mode:?}")),
-            expected,
-            "raw main ranged preference"
-        );
-        assert_eq!(
-            format!("{:?}", resolved.modes[2]),
-            effective,
-            "effective main ranged mode"
-        );
-    }
-
-    #[test]
-    #[ignore = "requires an offline preferences.bin copy and expected main ranged choices"]
-    fn saved_ranged_choice() {
-        use std::{env, fs, io::Read, path::PathBuf};
-
-        let sample =
-            PathBuf::from(env::var_os("VE_PREFERENCES_SAMPLE").expect("VE_PREFERENCES_SAMPLE"));
-        assert!(sample.is_absolute() && fs::symlink_metadata(&sample).unwrap().is_file());
-        let mut bytes = Vec::new();
-        fs::File::open(sample)
-            .unwrap()
-            .take((LIMIT + 1) as u64)
-            .read_to_end(&mut bytes)
-            .unwrap();
-        let campaign =
-            env::var_os("VE_CAMPAIGN").map(|id| id.into_string().expect("invalid VE_CAMPAIGN"));
-        check_ranged(
-            &bytes,
-            campaign.as_deref(),
-            &env::var("VE_ACTOR").expect("VE_ACTOR"),
-            &env::var("VE_EXPECT_RANGED").expect("VE_EXPECT_RANGED"),
-            &env::var("VE_EXPECT_EFFECTIVE").expect("VE_EXPECT_EFFECTIVE"),
-        );
-    }
-
-    #[test]
-    fn sample_distinguishes_explicit_default_and_character_scope() {
-        let actor = "00000000-0000-0000-0000-000000000001";
-        let campaign = "00000000-0000-0000-0000-000000000002";
-        let other = "00000000-0000-0000-0000-000000000003";
-        let settings = Settings::default();
-        let mut book = Book::default();
-        check_ranged(&book.encode(&settings), None, actor, "Default", "Visible");
-        let mut pref = Preference::default();
-        pref.cycle(2);
-        book.put(2, 1, pref, &BTreeSet::new()).unwrap();
-        let sample = book.encode(&settings);
-        check_ranged(&sample, None, actor, "Visible", "Visible");
-        check_ranged(&sample, Some(campaign), other, "Default", "Visible");
-        pref.cycle(2);
-        book.put(3, 1, pref, &BTreeSet::new()).unwrap();
-        let sample = book.encode(&settings);
-        check_ranged(&sample, Some(campaign), actor, "Visible", "Visible");
-        check_ranged(&sample, Some(other), actor, "ActiveSet", "ActiveSet");
-    }
-
-    #[test]
-    #[should_panic(expected = "multiple campaigns")]
-    fn sample_with_two_campaigns_requires_an_explicit_identity() {
-        let mut book = Book::default();
-        let mut pref = Preference::default();
-        pref.cycle(2);
-        for cid in [1, 2] {
-            book.put(cid, 1, pref, &BTreeSet::new()).unwrap();
-        }
-        check_ranged(
-            &book.encode(&Settings::default()),
-            None,
-            "00000000-0000-0000-0000-000000000001",
-            "Visible",
-            "Visible",
-        );
-    }
-
-    #[test]
-    fn every_choice_roundtrips() {
-        let mut count = 0;
-        for bits in 0..=u16::MAX {
-            if let Ok(pref) = Preference::unpack(bits) {
-                assert_eq!(pref.pack(), bits);
-                count += 1;
-            }
-        }
-        assert_eq!(count, 1875);
-    }
-    #[test]
-    fn full_file_and_corruption() {
-        let p = Preference {
-            belt: Some(true),
-            ..Default::default()
-        };
-        let rows: Vec<_> = (1..=16).map(|id| (id, p)).collect();
-        let mut b = Book {
-            count: PEOPLE,
-            campaigns: (1..=CAMPAIGNS as u128)
-                .map(|id| (id, rows.clone()))
-                .collect(),
-            ..Default::default()
-        };
-        let mut data = b.encode(&Settings::default());
-        assert_eq!(data.len(), 19 + CAMPAIGNS * 20 + PEOPLE * 18);
-        assert!(data.len() < LIMIT);
-        assert_eq!(Book::decode(&data).unwrap().0.count, PEOPLE);
-        assert!(Book::decode(&data[..data.len() - 1]).is_err());
-        data[90] ^= 1;
-        assert!(Book::decode(&data).is_err());
-        b.open_campaign(1);
-        b.put(5000, 23, p, &BTreeSet::new()).unwrap();
-        assert_eq!(b.campaigns[0].0, 3);
-        assert_eq!(b.count, PEOPLE - 15);
-    }
-    #[test]
-    #[ignore = "Synthetic worst-case preference file cost, run in release mode"]
-    fn preference_cost() {
-        use std::{hint::black_box, time::Instant};
-        let p = Preference {
-            belt: Some(false),
-            ..Default::default()
-        };
-        let b = Book {
-            count: PEOPLE,
-            campaigns: vec![(1, (1..=PEOPLE as u128).map(|id| (id, p)).collect())],
-            ..Default::default()
-        };
-        let settings = Settings::default();
-        let data = b.encode(&settings);
-        let start = Instant::now();
-        for _ in 0..20 {
-            black_box(b.encode(&settings));
-        }
-        let write = start.elapsed() / 20;
-        let start = Instant::now();
-        for _ in 0..20 {
-            black_box(Book::decode(&data).unwrap());
-        }
-        eprintln!(
-            "65536 actors: encode + CRC {write:?}, validated decode {:?} (no disk I/O)",
-            start.elapsed() / 20
-        );
-    }
-    #[test]
-    fn a_protected_roster_keeps_overflow_temporary_until_an_eligible_row_exists() {
-        let root = std::env::current_exe()
-            .unwrap()
-            .parent()
-            .unwrap()
-            .join(format!("VE-preferences-capacity-{}", std::process::id()));
-        std::fs::create_dir(&root).unwrap();
-        let mut c = Config::default();
-        c.load_profile(&root).unwrap();
+    const ACTOR: &str = "fbce382a-8223-413b-a64b-d94834845626";
+    fn save(mode: Mode) -> Vec<u8> {
         let pref = Preference {
-            belt: Some(true),
-            ..Default::default()
+            belt: None,
+            modes: [Some(mode), None, None, None],
         };
-        let rows = (1..=PEOPLE as u128).map(|id| (id, pref)).collect();
-        c.book.campaigns.push((1, rows));
-        c.book.count = PEOPLE;
-        let campaign = "00000000-0000-0000-0000-000000000001";
-        let editing = "00000000-0000-0000-0000-000000010000";
-        let newcomer = "00000000-0000-0000-0000-000000010001";
-        assert!(c.world_enter(1, Some(campaign.into())));
-        c.apply_world();
-        c.actors.names.insert(newcomer.into(), "New".into());
-        c.protected = (1..PEOPLE as u128).collect();
-        c.select(editing);
-        assert!(c.edit_actor(newcomer, pref));
-        assert_eq!(c.settings.choice(editing), pref);
-        assert_eq!(c.settings.choice(newcomer), pref);
-        c.changed();
-        assert!(c.persistent() && c.personal_persistent(editing));
-        assert!(!c.personal_persistent(newcomer));
-        assert!(!c.personal_persistent(""));
-        c.select("");
-        assert!(c.edit_actor(newcomer, pref));
-        assert!(c.personal_persistent(newcomer));
-        assert_eq!(c.settings.choice(editing), Preference::default());
-        c.load_profile(&root).unwrap();
-        assert!(c.world_enter(2, Some(campaign.into())));
-        c.apply_world();
-        assert_eq!(c.settings.choice(newcomer), pref);
-        assert_eq!(c.settings.choice(editing), Preference::default());
-        assert_eq!(c.book.count, PEOPLE);
-        c.unload();
-        std::fs::remove_file(root.join("preferences.bin")).unwrap();
-        std::fs::remove_dir(root).unwrap();
+        encode_rows(&Rows::from([(key(ACTOR).unwrap(), pref)])).unwrap()
     }
-
     #[test]
-    fn protected_and_recent_actors_survive() {
-        let p = Preference {
-            belt: Some(false),
-            ..Default::default()
+    fn load_exact_revision_in_another_profile() {
+        let a = save(Mode::Visible);
+        let b = save(Mode::Hidden);
+        let mut profile = Settings::default();
+        let local = encode_profile(&profile);
+        for (data, expected) in [(&a, Mode::Visible), (&b, Mode::Hidden), (&a, Mode::Visible)] {
+            profile.personal = Arc::new(decode_rows(data).unwrap());
+            assert_eq!(profile.get(ACTOR).modes[0], expected);
+            assert_eq!(encode_profile(&profile), local);
+        }
+        let mut other = decode_profile(&local).unwrap();
+        other.belt = false;
+        other.modes = [Mode::ActiveSet; 4];
+        other.personal = Arc::new(decode_rows(&a).unwrap());
+        assert_eq!(
+            other.get(ACTOR).modes,
+            [
+                Mode::Visible,
+                Mode::ActiveSet,
+                Mode::ActiveSet,
+                Mode::ActiveSet
+            ]
+        );
+        assert!(!other.get(ACTOR).belt);
+    }
+    #[test]
+    fn refuse_malformed_or_duplicate_actor_data() {
+        let data = save(Mode::Hidden);
+        for bytes in [&data[..17], &[0u8; 18][..], &data.repeat(2), &[255; 18]] {
+            assert!(decode_rows(bytes).is_err());
+        }
+        assert!(decode_profile(&[1, 0, 0]).is_err());
+        assert!(encode_rows(&Rows::new()).is_none());
+    }
+    #[test]
+    fn cancellation_stale_and_missing_publications_leave_edits_pending() {
+        let mut c = Config::default();
+        c.world_enter(4, None);
+        c.apply_world();
+        c.save = Save {
+            loaded: true,
+            dirty: true,
+            staged: Some(15),
         };
-        let mut b = Book {
-            count: PEOPLE,
-            campaigns: vec![(1, (1..=PEOPLE as u128).map(|id| (id, p)).collect())],
-            ..Default::default()
-        };
-        b.touch(1, &[PEOPLE as u128].into());
-        assert!(!b.touched);
-        b.touch(1, &[1].into());
-        assert!(b.touched);
-        assert_eq!(b.put(1, 90000, p, &[2].into()), Ok(Some(3)));
-        let all = b.campaigns[0].1.iter().map(|e| e.0).collect();
-        assert!(b.put(1, 90001, p, &all).is_err());
-        assert_eq!(b.count, PEOPLE);
+        c.after_save(3, 15);
+        c.after_save(4, 14);
+        assert!(!c.save.published());
+        c.after_save(4, 0);
+        c.after_save(4, 15);
+        assert!(!c.save.published());
+        c.save.staged = Some(16);
+        c.reset_all();
+        c.after_save(4, 16);
+        assert!(!c.save.published());
+        c.save.staged = Some(17);
+        c.after_save(4, 17);
+        assert!(c.save.published());
+        c.world_leave(4);
+        assert!(!c.save.published());
     }
 }
